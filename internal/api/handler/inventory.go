@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"fmt"
 	"strconv"
 	"time"
 
@@ -54,14 +53,6 @@ func (h *InventoryHandler) RegisterRoutes(r *gin.RouterGroup) {
 		iw.PUT("/:id", h.UpdateWarning)
 		iw.DELETE("/:id", h.DeleteWarning)
 	}
-}
-
-// genDailyBillNo 生成 XX-YYYYMMDD-0001 格式的单号（按日递增）
-func genDailyBillNo(tx *gorm.DB, table, prefix string) string {
-	p := prefix + time.Now().Format("20060102") + "-"
-	var count int64
-	tx.Table(table).Where("bill_no LIKE ?", p+"%").Count(&count)
-	return fmt.Sprintf("%s%04d", p, count+1)
 }
 
 // ==================== 库存盘点 ====================
@@ -189,7 +180,7 @@ func (h *InventoryHandler) CreateCheck(c *gin.Context) {
 	}
 
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
-		check.BillNo = genDailyBillNo(tx, "inventory_checks", "PD-")
+		check.BillNo = nextBillNo(tx, companyID, "inventory_checks", "PD", check.BillDate)
 		if err := tx.Create(&check).Error; err != nil {
 			return err
 		}
@@ -350,7 +341,7 @@ func (h *InventoryHandler) CompleteCheck(c *gin.Context) {
 			inBill := model.OtherInStock{
 				BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
 				WarehouseID:          check.WarehouseID,
-				BillNo:               genDailyBillNo(tx, "other_in_stocks", "QR-"),
+				BillNo:               nextBillNo(tx, companyID, "other_in_stocks", "QR", check.BillDate),
 				BillDate:             check.BillDate,
 				InType:               "盘点报溢",
 				HandlerID:            check.OperatorID,
@@ -391,7 +382,7 @@ func (h *InventoryHandler) CompleteCheck(c *gin.Context) {
 			outBill := model.OtherOutStock{
 				BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
 				WarehouseID:          check.WarehouseID,
-				BillNo:               genDailyBillNo(tx, "other_out_stocks", "QC-"),
+				BillNo:               nextBillNo(tx, companyID, "other_out_stocks", "QC", check.BillDate),
 				BillDate:             check.BillDate,
 				OutType:              "盘亏出库",
 				HandlerID:            check.OperatorID,
@@ -541,7 +532,7 @@ func (h *InventoryHandler) CreateTransfer(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("IT")
+	billNo := nextBillNo(h.db, companyID, "inventory_transfers", "IT", billDate)
 
 	transfer := model.InventoryTransfer{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},

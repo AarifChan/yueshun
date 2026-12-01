@@ -166,7 +166,7 @@ func (h *TransferExtHandler) CreateApply(c *gin.Context) {
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
 		bill = model.TransferApply{
 			FromWarehouseID: req.FromWarehouseID, ToWarehouseID: req.ToWarehouseID,
-			BillNo: genDailyBillNo(tx, "transfer_applies", "DBSQ"), BillDate: parseBillDate(req.BillDate),
+			BillNo: nextBillNo(tx, companyID, "transfer_applies", "DBSQ", parseBillDate(req.BillDate)), BillDate: parseBillDate(req.BillDate),
 			Status: "draft", HandlerID: req.HandlerID, OperatorID: middleware.GetUserID(c), Remark: req.Remark,
 		}
 		bill.CompanyID = companyID
@@ -388,7 +388,7 @@ func (h *TransferExtHandler) CreateOut(c *gin.Context) {
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
 		bill = model.TransferOut{
 			ApplyID: req.ApplyID, FromWarehouseID: req.FromWarehouseID, ToWarehouseID: req.ToWarehouseID,
-			BillNo: genDailyBillNo(tx, "transfer_outs", "DBCK"), BillDate: parseBillDate(req.BillDate),
+			BillNo: nextBillNo(tx, companyID, "transfer_outs", "DBCK", parseBillDate(req.BillDate)), BillDate: parseBillDate(req.BillDate),
 			TransferType: req.TransferType, Status: "draft",
 			HandlerID: req.HandlerID, OperatorID: middleware.GetUserID(c), Remark: req.Remark,
 		}
@@ -623,7 +623,7 @@ func (h *TransferExtHandler) CreateIn(c *gin.Context) {
 		bill = model.TransferIn{
 			OutID: outBill.ID, OutBillNo: outBill.BillNo,
 			FromWarehouseID: outBill.FromWarehouseID, ToWarehouseID: outBill.ToWarehouseID,
-			BillNo: genDailyBillNo(tx, "transfer_ins", "DBRK"), BillDate: time.Now(),
+			BillNo: nextBillNo(tx, companyID, "transfer_ins", "DBRK", time.Now()), BillDate: time.Now(),
 			TransferType: outBill.TransferType, Status: "draft",
 			HandlerID: outBill.HandlerID, OperatorID: middleware.GetUserID(c), Remark: req.Remark,
 		}

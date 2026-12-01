@@ -28,6 +28,7 @@ type Employee struct {
 	Username     string     `json:"username" gorm:"size:64;uniqueIndex:idx_emp_username_company"`
 	Password     string     `json:"-" gorm:"size:128"` // 企业微信登录员工无密码
 	Name         string     `json:"name" gorm:"size:64;not null"`
+	Code         string     `json:"code" gorm:"size:64;index"` // 职员编号（按编号设置自动生成）
 	Phone        string     `json:"phone" gorm:"size:20;index"`
 	Email        string     `json:"email" gorm:"size:128"`
 	WecomUserID  string     `json:"wecomUserId" gorm:"size:64;index"` // 企业微信成员 userid，首次登录绑定
@@ -982,6 +983,7 @@ type ApprovalProcess struct {
 // ApprovalRecord 审批记录
 type ApprovalRecord struct {
 	BaseModelWithCompany
+	BillNo       string    `json:"billNo" gorm:"size:64;index"`
 	ProcessID    uint      `json:"processId" gorm:"index;not null"`
 	BusinessType string    `json:"businessType" gorm:"size:20;not null"`
 	BusinessID   uint      `json:"businessId" gorm:"index;not null"`

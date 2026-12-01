@@ -124,7 +124,7 @@ func (h *FinanceHandler) CreateExpenseBill(c *gin.Context) {
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
 	bill := model.ExpenseBill{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
-		BillNo:               genDailyBillNo(h.db, "expense_bills", "FY"),
+		BillNo:               nextBillNo(h.db, companyID, "expense_bills", "FY", billDate),
 		BillDate:             billDate,
 		AccountID:            req.AccountID,
 		ItemID:               req.ItemID,
@@ -284,7 +284,7 @@ func (h *FinanceHandler) CreateIncomeBill(c *gin.Context) {
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
 	bill := model.OtherIncomeBill{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
-		BillNo:               genDailyBillNo(h.db, "other_income_bills", "SR"),
+		BillNo:               nextBillNo(h.db, companyID, "other_income_bills", "SR", billDate),
 		BillDate:             billDate,
 		AccountID:            req.AccountID,
 		ItemID:               req.ItemID,

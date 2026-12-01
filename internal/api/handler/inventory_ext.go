@@ -179,7 +179,7 @@ func (h *InventoryExtHandler) CreateCostAdjust(c *gin.Context) {
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
 		bill = model.CostAdjust{
 			WarehouseID: req.WarehouseID,
-			BillNo:      genDailyBillNo(tx, "cost_adjusts", "CBTJ"),
+			BillNo:      nextBillNo(tx, companyID, "cost_adjusts", "CBTJ", req.billDate()),
 			BillDate:    req.billDate(),
 			Status:      "draft",
 			HandlerID:   req.HandlerID,
@@ -552,7 +552,7 @@ func (h *InventoryExtHandler) CreateAssemblyOrder(c *gin.Context) {
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
 		bill = model.AssemblyOrder{
 			TemplateID: req.TemplateID, OutWarehouseID: req.OutWarehouseID, InWarehouseID: req.InWarehouseID,
-			BillNo: genDailyBillNo(tx, "assembly_orders", "ZZCX"), BillDate: req.billDate(),
+			BillNo: nextBillNo(tx, companyID, "assembly_orders", "ZZCX", req.billDate()), BillDate: req.billDate(),
 			Fee: req.Fee, Status: "draft", HandlerID: req.HandlerID, OperatorID: userID, Remark: req.Remark,
 		}
 		bill.CompanyID = companyID

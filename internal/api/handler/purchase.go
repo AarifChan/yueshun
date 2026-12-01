@@ -112,7 +112,7 @@ func (h *PurchaseHandler) ListOrders(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.PurchaseOrder
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -218,7 +218,7 @@ func (h *PurchaseHandler) CreateOrder(c *gin.Context) {
 
 	orderDate, _ := time.Parse("2006-01-02", req.OrderDate)
 	deliveryDate, _ := time.Parse("2006-01-02", req.DeliveryDate)
-	orderNo := generateOrderNo("PO")
+	orderNo := nextBillNo(h.db, companyID, "purchase_orders", "PO", orderDate)
 
 	order := model.PurchaseOrder{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -498,7 +498,7 @@ func (h *PurchaseHandler) ListInStocks(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.PurchaseInStock
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -554,7 +554,7 @@ func (h *PurchaseHandler) CreateInStock(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("PI")
+	billNo := nextBillNo(h.db, companyID, "purchase_in_stocks", "PI", billDate)
 
 	inStock := model.PurchaseInStock{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -814,7 +814,7 @@ func (h *PurchaseHandler) ListReturns(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.PurchaseReturn
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -866,7 +866,7 @@ func (h *PurchaseHandler) CreateReturn(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("PR")
+	billNo := nextBillNo(h.db, companyID, "purchase_returns", "PR", billDate)
 
 	ret := model.PurchaseReturn{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -1115,7 +1115,7 @@ func (h *PurchaseHandler) ListPayments(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.PurchasePayment
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -1166,7 +1166,7 @@ func (h *PurchaseHandler) CreatePayment(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("PP")
+	billNo := nextBillNo(h.db, companyID, "purchase_payments", "PP", billDate)
 
 	payment := model.PurchasePayment{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -1379,9 +1379,4 @@ func (h *PurchaseHandler) CompletePayment(c *gin.Context) {
 		return
 	}
 	response.OkWithMessage(c, "付款完成", nil)
-}
-
-// generateOrderNo 生成单据编号
-func generateOrderNo(prefix string) string {
-	return prefix + time.Now().Format("20060102150405") + strconv.Itoa(int(time.Now().UnixNano()%1000))
 }

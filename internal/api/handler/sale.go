@@ -112,7 +112,7 @@ func (h *SaleHandler) ListSaleOrders(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.SalesOrder
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -211,7 +211,7 @@ func (h *SaleHandler) CreateSaleOrder(c *gin.Context) {
 
 	orderDate, _ := time.Parse("2006-01-02", req.OrderDate)
 	deliveryDate, _ := time.Parse("2006-01-02", req.DeliveryDate)
-	orderNo := generateOrderNo("SO")
+	orderNo := nextBillNo(h.db, companyID, "sales_orders", "SO", orderDate)
 
 	order := model.SalesOrder{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -496,7 +496,7 @@ func (h *SaleHandler) ListOutStocks(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.SalesOutStock
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -551,7 +551,7 @@ func (h *SaleHandler) CreateOutStock(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("SO")
+	billNo := nextBillNo(h.db, companyID, "sales_out_stocks", "SO", billDate)
 
 	outStock := model.SalesOutStock{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -816,7 +816,7 @@ func (h *SaleHandler) ListSaleReturns(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.SalesReturn
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -868,7 +868,7 @@ func (h *SaleHandler) CreateSaleReturn(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("SR")
+	billNo := nextBillNo(h.db, companyID, "sales_returns", "SR", billDate)
 
 	saleRet := model.SalesReturn{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},
@@ -1118,7 +1118,7 @@ func (h *SaleHandler) ListReceipts(c *gin.Context) {
 	query.Count(&total)
 
 	var list []model.SalesReceipt
-	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
+	query.Order(billListOrder(h.db, companyID)).Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
 	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
 }
@@ -1169,7 +1169,7 @@ func (h *SaleHandler) CreateReceipt(c *gin.Context) {
 	}
 
 	billDate, _ := time.Parse("2006-01-02", req.BillDate)
-	billNo := generateOrderNo("SR")
+	billNo := nextBillNo(h.db, companyID, "sales_receipts", "SR", billDate)
 
 	receipt := model.SalesReceipt{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},

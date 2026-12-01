@@ -702,6 +702,13 @@ func (h *CustomerHandler) CreateCustomer(c *gin.Context) {
 		Remark:               req.Remark,
 		Status:               req.Status,
 	}
+	if customer.Code == "" {
+		st := loadNumberingSettings(h.db, companyID)
+		if st.get("sn.customer.auto", "1") == "1" {
+			customer.Code = nextTemplatedCode(h.db, "customers", "code", companyID,
+				st.get("sn.customer.prefix", "KH{y}{m2}{d2}"), st.getInt("sn.customer.seqLen", 6), time.Now())
+		}
+	}
 	if err := h.db.Create(&customer).Error; err != nil {
 		log.Error().Err(err).Msg("create customer failed")
 		response.ServerError(c, "创建失败")

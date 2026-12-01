@@ -386,7 +386,7 @@ func (h *MallHandler) CreateMallOrder(c *gin.Context) {
 	}
 
 	orderDate := time.Now()
-	orderNo := generateOrderNo("MO")
+	orderNo := nextBillNo(h.db, companyID, "mall_orders", "MO", orderDate)
 
 	order := model.MallOrder{
 		BaseModelWithCompany: model.BaseModelWithCompany{CompanyID: companyID},

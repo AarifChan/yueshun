@@ -817,6 +817,8 @@ type ProductListReq struct {
 	Name          string `form:"name"`
 	TopicCategory string `form:"topicCategory"`
 	StockStatus   string `form:"stockStatus"`
+	// Scope 开单商品搜索范围（bill.productSearchScope 设置）：inStock 仅搜索有库存商品 / onShelf 仅搜索上架商品
+	Scope         string `form:"scope"`
 	OrderBy       string `form:"orderBy"`
 	Order         string `form:"order"`
 }
@@ -826,6 +828,9 @@ var productOrderColumns = map[string]string{
 	"barcode":   "products.barcode",
 	"name":      "products.name",
 	"createdAt": "products.created_at",
+	// sales_qty / 排序权重为 ListProducts 查询中的计算列，供商城端排序使用
+	"salesQty":       "sales_qty",
+	"mallSortWeight": "products.mall_sort_weight",
 }
 
 type CreateProductReq struct {
@@ -992,6 +997,11 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		} else {
 			query = query.Where(stockSQL+" <= 0", companyID)
 		}
+	}
+	if req.Scope == "inStock" {
+		query = query.Where(`COALESCE((SELECT SUM(stocks.quantity) FROM stocks WHERE stocks.product_id = products.id AND stocks.company_id = ?), 0) > 0`, companyID)
+	} else if req.Scope == "onShelf" {
+		query = query.Where("products.status = 1")
 	}
 
 	var total int64
@@ -1574,23 +1584,12 @@ func (h *ProductHandler) ReplaceProductUnits(c *gin.Context) {
 	response.OkWithMessage(c, "保存成功", nil)
 }
 
-// nextProductCode 生成商品编号：SP + yyMMdd + 4位递增序号
-func nextProductCode(tx *gorm.DB, companyID uint) (string, error) {
-	prefix := "SP" + time.Now().Format("060102")
-	var maxCode string
-	if err := tx.Model(&model.Product{}).
-		Where("company_id = ? AND code LIKE ?", companyID, prefix+"%").
-		Select("COALESCE(MAX(code), '')").
-		Scan(&maxCode).Error; err != nil {
-		return "", err
-	}
-	seq := 0
-	if len(maxCode) == len(prefix)+4 {
-		if n, err := strconv.Atoi(maxCode[len(prefix):]); err == nil {
-			seq = n
-		}
-	}
-	return fmt.Sprintf("%s%04d", prefix, seq+1), nil
+// nextProductCode 按编号设置生成商品编号（默认前缀模板 SP{y2}{m2}，流水号 6 位）
+func nextProductCode(db *gorm.DB, companyID uint) (string, error) {
+	st := loadNumberingSettings(db, companyID)
+	tmpl := st.get("sn.product.prefix", "SP{y2}{m2}")
+	seqLen := st.getInt("sn.product.seqLen", 6)
+	return nextTemplatedCode(db, "products", "code", companyID, tmpl, seqLen, time.Now()), nil
 }
 
 // ReplaceProductSpecItems 全量替换商品规格行

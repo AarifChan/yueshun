@@ -272,6 +272,11 @@ func (h *ApprovalHandler) CreateRecord(c *gin.Context) {
 		Comment:              req.Comment,
 		Status:               1,
 	}
+	st := loadNumberingSettings(h.db, companyID)
+	if st.get("sn.approval.auto", "1") == "1" {
+		record.BillNo = nextTemplatedCode(h.db, "approval_records", "bill_no", companyID,
+			st.get("sn.approval.prefix", "SP{y}{m2}{d2}"), st.getInt("sn.approval.seqLen", 6), time.Now())
+	}
 
 	if err := h.db.Create(&record).Error; err != nil {
 		log.Error().Err(err).Msg("create approval record failed")

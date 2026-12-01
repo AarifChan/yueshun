@@ -15,6 +15,7 @@
       </el-form>
       <el-table :data="list" v-loading="loading" border stripe>
         <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="billNo" label="单号" min-width="170" />
         <el-table-column prop="processName" label="流程" min-width="150"><template #default="{ row }">{{ row.processName || row.processId }}</template></el-table-column>
         <el-table-column prop="applicantName" label="申请人" min-width="120"><template #default="{ row }">{{ row.applicantName || row.applicantId }}</template></el-table-column>
         <el-table-column prop="status" label="状态" width="100">

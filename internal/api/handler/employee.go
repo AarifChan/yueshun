@@ -49,6 +49,7 @@ type CreateEmployeeReq struct {
 	Username string `json:"username" binding:"required,min=3,max=64"`
 	Password string `json:"password" binding:"omitempty,min=6,max=64"` // 企业微信员工可留空
 	Name     string `json:"name" binding:"required,max=64"`
+	Code     string `json:"code" binding:"max=64"` // 留空则按编号设置自动生成
 	Phone    string `json:"phone" binding:"required,max=20"` // 企业微信绑定键，必填
 	Email    string `json:"email" binding:"max=128"`
 	Status   int8   `json:"status" binding:"oneof=0 1"`
@@ -154,9 +155,16 @@ func (h *EmployeeHandler) CreateEmployee(c *gin.Context) {
 		Username:             req.Username,
 		Password:             hashedPwd,
 		Name:                 req.Name,
+		Code:                 req.Code,
 		Phone:                req.Phone,
 		Email:                req.Email,
 		Status:               req.Status,
+	}
+	if emp.Code == "" {
+		st := loadNumberingSettings(h.db, companyID)
+		if st.get("sn.employee.auto", "1") == "1" {
+			emp.Code = nextEmployeeCode(h.db, companyID, st, time.Now())
+		}
 	}
 	if err := h.db.Create(&emp).Error; err != nil {
 		log.Error().Err(err).Msg("create employee failed")

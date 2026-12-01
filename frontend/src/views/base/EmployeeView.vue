@@ -16,6 +16,7 @@
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="username" label="用户名" min-width="120" />
         <el-table-column prop="name" label="姓名" min-width="120" />
+        <el-table-column prop="code" label="编号" width="120" />
         <el-table-column prop="phone" label="手机号" width="120" />
         <el-table-column prop="deptName" label="部门" width="120"><template #default="{ row }">{{ row.deptName || row.deptId }}</template></el-table-column>
         <el-table-column prop="roleName" label="角色" width="120"><template #default="{ row }">{{ row.roleName || row.roleId }}</template></el-table-column>

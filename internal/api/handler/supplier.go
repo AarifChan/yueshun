@@ -2,6 +2,7 @@ package handler
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -96,6 +97,13 @@ func (h *SupplierHandler) CreateSupplier(c *gin.Context) {
 	}
 	if req.Status != nil {
 		supplier.Status = *req.Status
+	}
+	if supplier.Code == "" {
+		st := loadNumberingSettings(h.db, companyID)
+		if st.get("sn.supplier.auto", "1") == "1" {
+			supplier.Code = nextTemplatedCode(h.db, "suppliers", "code", companyID,
+				st.get("sn.supplier.prefix", "GYS{y}{m2}{d2}"), st.getInt("sn.supplier.seqLen", 6), time.Now())
+		}
 	}
 	if err := h.db.Select("CompanyID", "Name", "Code", "Contact", "Phone", "Status").Create(&supplier).Error; err != nil {
 		log.Error().Err(err).Msg("create supplier failed")
