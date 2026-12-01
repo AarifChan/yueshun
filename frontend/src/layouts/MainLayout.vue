@@ -134,7 +134,7 @@ const menuTree = computed<MenuItem[]>(() => {
     .filter(visible)
     .map((r: any) => {
       const children = (r.children || []).filter(visible).map((c: any) => ({
-        path: `/${c.path}`,
+        path: r.path ? `/${r.path}/${c.path}` : `/${c.path}`,
         title: c.meta?.title,
         icon: c.meta?.icon,
       }))
