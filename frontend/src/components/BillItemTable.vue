@@ -12,6 +12,7 @@
             v-if="editable"
             v-model="row.productId"
             api-url="/api/v1/products"
+            :params="productParams"
             placeholder="选择商品"
           />
           <span v-else>{{ row.productName || row.productId }}</span>
@@ -54,8 +55,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import RemoteSelect from './RemoteSelect.vue'
+import { useSettingsStore } from '@/stores/settings'
 
 interface Props {
   items: Record<string, any>[]
@@ -67,6 +70,55 @@ defineEmits<{
   (e: 'add'): void
   (e: 'remove', index: number): void
 }>()
+
+const settingsStore = useSettingsStore()
+
+// 商品搜索设置（bill.productSearchScope）：开单选商品时的搜索范围
+const productParams = computed(() => {
+  const scope = settingsStore.get('bill.productSearchScope', 'all')
+  return scope === 'all' ? {} : { scope }
+})
+
+// 开单重复选择商品设置（bill.duplicateProduct）：prompt 提示确认 / merge 合并数量 / newRow 新增一行 / forbid 禁止重复
+let handlingDup = false
+watch(
+  () => props.items.map((i) => i.productId),
+  async (newIds, oldIds) => {
+    if (!props.editable || handlingDup) return
+    const changed = newIds.findIndex((v, i) => v && v !== oldIds?.[i])
+    if (changed === -1) return
+    const dupIndex = newIds.findIndex((v, i) => v && v === newIds[changed] && i !== changed)
+    if (dupIndex === -1) return
+    const mode = settingsStore.get('bill.duplicateProduct', 'prompt')
+    if (mode === 'newRow') return
+    const row = props.items[changed]
+    if (mode === 'merge') {
+      const qty = row.quantity || 1
+      props.items[dupIndex].quantity = (props.items[dupIndex].quantity || 0) + qty
+      props.items.splice(changed, 1)
+      ElMessage.success('已合并到相同商品行')
+      return
+    }
+    if (mode === 'forbid') {
+      row.productId = undefined
+      ElMessage.warning('该商品已存在，禁止重复选择')
+      return
+    }
+    // prompt：每次选择都需要提示确认
+    handlingDup = true
+    try {
+      await ElMessageBox.confirm('该商品已存在，是否继续添加？', '重复选择商品', {
+        type: 'warning',
+        confirmButtonText: '继续添加',
+        cancelButtonText: '取消',
+      })
+    } catch {
+      row.productId = undefined
+    } finally {
+      handlingDup = false
+    }
+  }
+)
 
 const totalQuantity = computed(() =>
   props.items.reduce((sum, item) => sum + (item.quantity || 0), 0)

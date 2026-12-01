@@ -9,10 +9,10 @@
           <SettingsForm v-if="tab === 'function'" :fields="functionFields" />
         </el-tab-pane>
         <el-tab-pane label="编号设置" name="number">
-          <SettingsForm v-if="tab === 'number'" :fields="numberFields" />
+          <NumberingSettings v-if="tab === 'number'" />
         </el-tab-pane>
         <el-tab-pane label="开单设置" name="bill">
-          <SettingsForm v-if="tab === 'bill'" :fields="billFields" />
+          <BillSettings v-if="tab === 'bill'" />
         </el-tab-pane>
         <el-tab-pane label="聊天工具设置" name="chat">
           <el-alert type="info" :closable="false" title="聊天工具（侧边栏）使用说明" />
@@ -36,6 +36,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import SettingsForm, { type SettingField } from './SettingsForm.vue'
+import NumberingSettings from './NumberingSettings.vue'
+import BillSettings from './BillSettings.vue'
 
 const tab = ref('function')
 
@@ -53,44 +55,6 @@ const functionFields: SettingField[] = [
   ] },
 ]
 
-const numberFields: SettingField[] = [
-  { key: 'sn.productAuto', label: '商品自动编号', type: 'switch', default: '1' },
-  { key: 'sn.productPrefix', label: '商品编号前缀', type: 'text', placeholder: '如 SP' },
-  { key: 'sn.customerAuto', label: '客户自动编号', type: 'switch', default: '1' },
-  { key: 'sn.customerPrefix', label: '客户编号前缀', type: 'text', placeholder: '如 KH' },
-  { key: 'sn.supplierAuto', label: '供应商自动编号', type: 'switch', default: '1' },
-  { key: 'sn.supplierPrefix', label: '供应商编号前缀', type: 'text', placeholder: '如 GYS' },
-  { key: 'sn.employeeAuto', label: '职员自动编号', type: 'switch' },
-  { key: 'sn.billRule', label: '单据编号生成规则', type: 'select', default: 'prefix_date_seq', options: [
-    { label: '前缀 + 日期 + 流水号', value: 'prefix_date_seq' },
-    { label: '前缀 + 流水号', value: 'prefix_seq' },
-    { label: '日期 + 流水号', value: 'date_seq' },
-  ] },
-  { key: 'sn.approvalAuto', label: '审批自动编号', type: 'switch', default: '1' },
-]
-
-const billFields: SettingField[] = [
-  { key: 'bill.enableDiscount', label: '启用折扣', type: 'switch', default: '1' },
-  { key: 'bill.productSearchScope', label: '商品搜索设置', type: 'select', default: 'all', options: [
-    { label: '搜索全部商品', value: 'all' },
-    { label: '仅搜索有库存商品', value: 'inStock' },
-    { label: '仅搜索上架商品', value: 'onShelf' },
-  ] },
-  { key: 'bill.continuousCreate', label: '启用单据连续新增', type: 'switch', hint: '保存单据后自动打开下一张' },
-  { key: 'bill.draftUseSystemTime', label: '业务草稿录单时间取系统时间', type: 'switch' },
-  { key: 'bill.datetimePrecision', label: '日期选择精确到时分', type: 'switch' },
-  { key: 'bill.duplicateProduct', label: '开单重复选择商品设置', type: 'select', default: 'merge', options: [
-    { label: '合并数量', value: 'merge' },
-    { label: '新增一行', value: 'newRow' },
-    { label: '禁止重复', value: 'forbid' },
-  ] },
-  { key: 'bill.listDefaultOrder', label: '单据列表默认显示顺序', type: 'select', default: 'date_desc', options: [
-    { label: '按单据日期倒序', value: 'date_desc' },
-    { label: '按创建时间倒序', value: 'created_desc' },
-    { label: '按单据编号倒序', value: 'no_desc' },
-  ] },
-  { key: 'bill.defaultPayAmount', label: '开单页收/付款金额默认带入本单应收/应付金额', type: 'switch', default: '1' },
-]
 </script>
 
 <style scoped>

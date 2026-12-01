@@ -1,7 +1,8 @@
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '@/api/client'
 import { ElMessage } from 'element-plus'
+import { useSettingsStore } from '@/stores/settings'
 
 export interface BillDetailOptions {
   baseUrl: string
@@ -13,6 +14,8 @@ export interface BillDetailOptions {
 export function useBillDetail(options: BillDetailOptions) {
   const { baseUrl, defaultForm, defaultItem } = options
   const router = useRouter()
+  const route = useRoute()
+  const settingsStore = useSettingsStore()
 
   const form = ref<Record<string, any>>(defaultForm())
   const items = ref<Record<string, any>[]>([])
@@ -65,7 +68,23 @@ export function useBillDetail(options: BillDetailOptions) {
         : await api.put(`${baseUrl}/${form.value.id}`, payload)
       if (res.data.code === 0 || res.data.code === 200) {
         ElMessage.success('保存成功')
-        router.back()
+        const wasCreate = mode.value === 'create'
+        const savedId = res.data.data?.id ?? res.data.data
+        if (wasCreate && settingsStore.get('bill.continuousCreate', '1') === '1') {
+          // 连续新增：保存后跳转至空白新增页
+          initCreate()
+          if (route.params.id) {
+            router.replace({ name: String(route.name), params: { ...route.params, id: 'new' }, query: {} })
+          }
+        } else if (wasCreate && savedId) {
+          // 停留：切换到已保存单据的详情页
+          mode.value = 'view'
+          router.replace({ name: String(route.name), params: { ...route.params, id: String(savedId) }, query: {} })
+        } else {
+          // 编辑保存后停留在当前详情页
+          if (form.value.id) await loadDetail(form.value.id)
+          mode.value = 'view'
+        }
       } else {
         ElMessage.error(res.data.message || '保存失败')
       }

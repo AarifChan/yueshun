@@ -11,7 +11,7 @@
         <el-row :gutter="20">
           <el-col :span="8"><el-form-item label="供应商" required><RemoteSelect v-model="form.supplierId" api-url="/api/v1/customers" :params="{ type: 'supplier' }" /></el-form-item></el-col>
           <el-col :span="8"><el-form-item label="仓库" required><RemoteSelect v-model="form.warehouseId" api-url="/api/v1/warehouses" /></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="折扣"><el-input-number v-model="form.discount" :min="0" :precision="2" style="width:100%" /></el-form-item></el-col>
+          <el-col v-if="enableDiscount" :span="8"><el-form-item label="折扣"><el-input-number v-model="form.discount" :min="0" :precision="2" style="width:100%" /></el-form-item></el-col>
         </el-row>
         <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" /></el-form-item>
       </el-form>
@@ -40,9 +40,12 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useBillDetail } from '@/composables/useBillDetail'
+import { useSettingsStore } from '@/stores/settings'
 import RemoteSelect from '@/components/RemoteSelect.vue'
 import BillItemTable from '@/components/BillItemTable.vue'
 
+const settingsStore = useSettingsStore()
+const enableDiscount = computed(() => settingsStore.get('bill.enableDiscount', '1') === '1')
 const route = useRoute()
 const id = route.params.id as string
 const routeMode = (route.query.mode as string) || 'view'

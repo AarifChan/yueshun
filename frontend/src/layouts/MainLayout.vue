@@ -107,16 +107,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
+import { useSettingsStore } from '@/stores/settings'
 import MessageCenter from '@/components/MessageCenter.vue'
 import router from '@/router'
 
 const route = useRoute()
 const vueRouter = useRouter()
 const authStore = useAuthStore()
+const settingsStore = useSettingsStore()
+
+onMounted(() => { settingsStore.load() })
 
 interface MenuItem {
   key: string
