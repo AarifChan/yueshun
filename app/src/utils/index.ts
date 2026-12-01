@@ -145,6 +145,30 @@ export function getEnvBaseUrl() {
 export const isDoubleTokenMode = import.meta.env.VITE_AUTH_MODE === 'double'
 
 /**
+ * 解析后端返回的图片/文件相对路径（如 /uploads/xxx.jpg）为可访问的完整地址
+ * - 完整 URL（http/https/data:）原样返回
+ * - H5 走代理时保持相对路径，由 dev server 转发
+ * - 其余情况拼接服务端 origin（去掉 baseUrl 中的 /api/v1 路径部分）
+ */
+export function resolveFileUrl(path?: string) {
+  if (!path) {
+    return ''
+  }
+  if (/^(?:https?:)?\/\//.test(path) || path.startsWith('data:')) {
+    return path
+  }
+  // #ifdef H5
+  if (JSON.parse(import.meta.env.VITE_APP_PROXY_ENABLE || 'false')) {
+    return path
+  }
+  // #endif
+  const baseUrl = getEnvBaseUrl() || ''
+  const originMatch = baseUrl.match(/^https?:\/\/[^/?#]+/)
+  const origin = originMatch ? originMatch[0] : ''
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+/**
  * 首页路径，通过 page.json 里面的 type 为 home 的页面获取，如果没有，则默认是第一个页面
  * 通常为 /pages/index/index
  */
