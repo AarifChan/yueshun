@@ -23,7 +23,7 @@
               <el-input v-model="info.contact" />
             </el-form-item>
             <el-form-item label="联系电话">
-              <el-input v-model="info.phone" />
+              <el-input v-model="info.phone" maxlength="64" />
             </el-form-item>
             <el-form-item label="地址">
               <el-input v-model="info.address" />

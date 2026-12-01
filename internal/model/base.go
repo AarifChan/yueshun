@@ -80,7 +80,7 @@ type Company struct {
 	Name    string `json:"name" gorm:"size:128;not null"`
 	Code    string `json:"code" gorm:"size:64;uniqueIndex"`
 	Contact string `json:"contact" gorm:"size:64"`
-	Phone   string `json:"phone" gorm:"size:20"`
+	Phone   string `json:"phone" gorm:"size:64"`
 	Address string `json:"address" gorm:"size:255"`
 	Status  int8   `json:"status" gorm:"default:1"`
 }
