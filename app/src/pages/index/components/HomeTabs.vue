@@ -15,7 +15,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <view class="sticky top-0 z-10 bg-white">
+  <view class="bg-white">
     <view class="flex items-center px-3">
       <view
         v-for="tab in tabs"

@@ -17,7 +17,7 @@ definePage({
   // 使用 type: "home" 属性设置首页，其他页面不需要设置，默认为page
   type: 'home',
   style: {
-    navigationBarTitleText: '悦顺五金供应链',
+    navigationBarTitleText: '粤顺五金供应链',
   },
 })
 
@@ -154,11 +154,14 @@ onPullDownRefresh(async () => {
 
 <template>
   <view class="min-h-screen bg-#f5f6f8 pb-4">
-    <NoticeBar @follow="handleFollow" />
+    <!-- 顶部区域（公众号通知条 + 标签页 + 搜索栏）滚动时吸附顶端固定 -->
+    <view class="sticky top-0 z-10 bg-#f5f6f8">
+      <NoticeBar @follow="handleFollow" />
 
-    <HomeTabs :tabs="tabs" :active="activeTab" @change="handleTabChange" />
+      <HomeTabs :tabs="tabs" :active="activeTab" @change="handleTabChange" />
 
-    <SearchBar @scan="handleScan" />
+      <SearchBar @scan="handleScan" />
+    </view>
 
     <!-- 首页：轮播 + 分类 + 商品流 -->
     <template v-if="activeTab === 'home'">

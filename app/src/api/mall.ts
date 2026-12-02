@@ -6,7 +6,7 @@ import { http } from '@/http/http'
  * GET /products/categories/tree
  */
 export function getCategoryTree() {
-  return http.get<ICategoryTreeNode[]>('/products/categories/tree')
+  return http.get<ICategoryTreeNode[]>('/products/categories/tree', { mall: 1 })
 }
 
 /**
@@ -16,6 +16,7 @@ export function getCategoryTree() {
 export function getMallProductPage(query: IMallProductQuery) {
   return http.get<IPageData<IMallProduct>>('/products', {
     status: 1, // 只取上架商品
+    mall: 1, // 排除「不显示到小程序商城」分类下的商品
     ...query,
   })
 }

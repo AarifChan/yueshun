@@ -128,7 +128,12 @@ func (h *ProductHandler) GetCategoryTree(c *gin.Context) {
 	}
 
 	var list []model.ProductCategory
-	h.db.Where("company_id = ?", companyID).Order("sort ASC, created_at DESC").Find(&list)
+	query := h.db.Where("company_id = ?", companyID).Order("sort ASC, created_at DESC")
+	// mall=1 时仅返回「显示到小程序商城」的分类（status=1）
+	if c.Query("mall") == "1" {
+		query = query.Where("status = ?", 1)
+	}
+	query.Find(&list)
 
 	type categoryCount struct {
 		CategoryID uint
@@ -1002,6 +1007,11 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		query = query.Where(`COALESCE((SELECT SUM(stocks.quantity) FROM stocks WHERE stocks.product_id = products.id AND stocks.company_id = ?), 0) > 0`, companyID)
 	} else if req.Scope == "onShelf" {
 		query = query.Where("products.status = 1")
+	}
+	// mall=1 时排除「不显示到小程序商城」分类下的商品
+	if c.Query("mall") == "1" {
+		query = query.Where(`products.category_id NOT IN (
+			SELECT id FROM product_categories WHERE company_id = ? AND status = 0 AND deleted_at IS NULL)`, companyID)
 	}
 
 	var total int64
