@@ -18,8 +18,19 @@ async function invoke(url: string, userInfo?: { roles?: string[] }) {
   return navigateToInterceptor.invoke({ url })
 }
 
-// 用真实的 tabbar 配置跑：其中 'pages/about/about' 配了 roles: ['admin']
+// 真实的 tabbar 配置没有带 roles 的项，这里 mock 一份：'pages/about/about' 配 roles: ['admin']
 describe('navigateToInterceptor 角色守卫', () => {
+  beforeEach(() => {
+    vi.doMock('@/tabbar/config', () => ({
+      TABBAR_STRATEGY_MAP: { NO_TABBAR: 0, NATIVE_TABBAR: 1, CUSTOM_TABBAR: 2 },
+      selectedTabbarStrategy: 2,
+      tabbarList: [
+        { text: '首页', pagePath: 'pages/index/index', iconType: 'unocss', icon: 'i-carbon-home' },
+        { text: '关于', pagePath: 'pages/about/about', iconType: 'unocss', icon: 'i-carbon-information', roles: ['admin'] },
+      ],
+    }))
+  })
+
   it('角色不足时阻止进入受限 tabbar 页，并回退到可见的 tabbar 页', async () => {
     const result = await invoke('/pages/about/about')
 
@@ -41,7 +52,10 @@ describe('navigateToInterceptor 角色守卫', () => {
       key === 'accessTokenExpireTime' || key === 'refreshTokenExpireTime' ? Date.now() + 3600_000 : null)
     const { useTokenStore } = await import('@/store/token')
     useTokenStore().setTokenInfo({
-      accessToken: 'a', refreshToken: 'r', accessExpiresIn: 7200, refreshExpiresIn: 604800,
+      accessToken: 'a',
+      refreshToken: 'r',
+      accessExpiresIn: 7200,
+      refreshExpiresIn: 604800,
     })
     const { navigateToInterceptor } = await import('./interceptor')
     const result = navigateToInterceptor.invoke({ url: '/pages/me/me' })
@@ -74,10 +88,10 @@ describe('navigateToInterceptor 角色守卫', () => {
 
 describe('navigateToInterceptor 登录拦截（黑名单策略）', () => {
   it('未登录访问黑名单内页面 → 重定向登录页并携带 redirect', async () => {
-    const result = await invoke('/pages/me/me')
+    const result = await invoke('/pages/me/orders')
     expect(result).toBe(false)
     expect(uni.navigateTo).toHaveBeenCalledWith({
-      url: `/pages/auth/login?redirect=${encodeURIComponent('/pages/me/me')}`,
+      url: `/pages/auth/login?redirect=${encodeURIComponent('/pages/me/orders')}`,
     })
   })
 

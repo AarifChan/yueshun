@@ -150,22 +150,37 @@ export const isDoubleTokenMode = import.meta.env.VITE_AUTH_MODE === 'double'
  * - H5 走代理时保持相对路径，由 dev server 转发
  * - 其余情况拼接服务端 origin（去掉 baseUrl 中的 /api/v1 路径部分）
  */
+/** 对路径各分段做 encodeURIComponent，保留斜杠，避免中文文件名在小程序 <image> 中无法加载 */
+function encodeFilePath(path: string) {
+  const raw = path.startsWith('/') ? path : `/${path}`
+  return raw.split('/').map(seg => (seg ? encodeURIComponent(seg) : '')).join('/')
+}
+
 export function resolveFileUrl(path?: string) {
   if (!path) {
     return ''
   }
   if (/^(?:https?:)?\/\//.test(path) || path.startsWith('data:')) {
-    return path
+    // 已是绝对地址时，只对 pathname 中的非 ASCII 分段编码
+    try {
+      const u = new URL(path, 'http://localhost')
+      u.pathname = encodeFilePath(u.pathname)
+      return path.startsWith('//') ? `//${u.host}${u.pathname}${u.search}${u.hash}` : u.toString()
+    }
+    catch {
+      return path
+    }
   }
+  const encoded = encodeFilePath(path)
   // #ifdef H5
   if (JSON.parse(import.meta.env.VITE_APP_PROXY_ENABLE || 'false')) {
-    return path
+    return encoded
   }
   // #endif
   const baseUrl = getEnvBaseUrl() || ''
   const originMatch = baseUrl.match(/^https?:\/\/[^/?#]+/)
   const origin = originMatch ? originMatch[0] : ''
-  return `${origin}${path.startsWith('/') ? path : `/${path}`}`
+  return `${origin}${encoded}`
 }
 
 /**

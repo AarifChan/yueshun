@@ -45,6 +45,8 @@ export interface IMallProduct {
   retailPrice: number
   wholesalePrice: number
   minOrderQty: number
+  /** 1 表示不控制可售库存 */
+  noAvailableStockControl?: number
   status: number
   topicCategory: string
   mallSortWeight: number
@@ -65,7 +67,129 @@ export interface IMallProductQuery {
   pageSize: number
   keyword?: string
   categoryId?: number
+  brandId?: number
   topicCategory?: string
+  stockStatus?: 'in' | 'out'
   orderBy?: 'createdAt' | 'salesQty' | 'mallSortWeight' | 'name' | 'code'
   order?: 'asc' | 'desc'
+}
+
+/** 品牌列表项（GET /products/brands） */
+export interface IMallBrand {
+  id: number
+  name: string
+  code: string
+  status: number
+}
+
+/** 商城购物车项（GET/POST /mall-carts） */
+export interface IMallCartItem {
+  id: number
+  customerId: number
+  productId: number
+  quantity: number
+  price: number
+}
+
+export interface ICreateMallOrderItem {
+  productId: number
+  quantity: number
+  price: number
+  remark?: string
+}
+
+export interface ICreateMallOrderPayload {
+  customerId: number
+  remark?: string
+  items: ICreateMallOrderItem[]
+}
+
+export interface IMallOrder {
+  id: number
+  customerId: number
+  orderNo: string
+  amount: number
+  totalAmount: number
+  status: string
+  remark?: string
+}
+
+
+/** 商品辅助单位（GET /products/:id 的 units） */
+export interface IMallProductUnit {
+  id: number
+  productId: number
+  name: string
+  conversion: number
+  isDefault: boolean
+  barcode?: string
+  allowSale: number
+  defaultSale: number
+  defaultPurchase?: number
+  storageType?: number
+  refPrice?: number
+  wholesalePrice?: number
+  retailPrice?: number
+  minSalePrice?: number
+  defaultPrice?: number
+  status?: number
+}
+
+/** 商品规格行（GET /products/:id 的 specItems / specs） */
+export interface IMallProductSpec {
+  id: number
+  productId: number
+  specValue: string
+  code: string
+  barcode?: string
+  onShelf: number
+  sort?: number
+  /** 该规格价格；无独立规格价时与商品价相同 */
+  price?: number
+  /** 剩余库存；当前为商品总库存，各规格共用 */
+  stock?: number
+  unit?: string
+  image?: string
+}
+
+export interface IMallWarehouseStock {
+  id: number
+  name: string
+  stock: number
+}
+
+/** 仅在该商品明确参与且进行中的限时特价时出现 */
+export interface IMallSeckill {
+  id: number
+  name: string
+  startAt: string
+  endAt: string
+}
+
+/** GET /products/:id 详情（含商城补充字段） */
+export interface IMallProductDetail {
+  product: IMallProduct & {
+    warehouseId?: number
+    description?: string
+    videoUrl?: string
+    detailContent?: string
+    minSalePrice?: number
+    maxOrderQty?: number
+    noAvailableStockControl?: number
+  }
+  units: IMallProductUnit[]
+  barcodes?: unknown[]
+  totalStock: number
+  specItems: IMallProductSpec[]
+  specs?: IMallProductSpec[]
+  tagIds?: number[]
+  categoryName?: string
+  brandName?: string
+  warehouseName?: string
+  warehouses?: IMallWarehouseStock[]
+  salesQty?: number
+  defaultPrice?: number
+  mainImages?: string[]
+  specImages?: string[]
+  seckill?: IMallSeckill | null
 }

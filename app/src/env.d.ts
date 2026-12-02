@@ -35,6 +35,12 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_MODE: 'single' | 'double'
   /** 是否清除console */
   readonly VITE_DELETE_CONSOLE: string
+  /** 开发态是否在本地自动账号登录（仅 DEV，需配合 .env.development.local） */
+  readonly VITE_DEV_AUTO_LOGIN?: string
+  /** 开发态自动登录用户名（仅写在 .env*.local） */
+  readonly VITE_DEV_LOGIN_USERNAME?: string
+  /** 开发态自动登录密码（仅写在 .env*.local） */
+  readonly VITE_DEV_LOGIN_PASSWORD?: string
   // 更多环境变量...
 }
 

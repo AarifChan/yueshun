@@ -9,10 +9,14 @@ withDefaults(defineProps<{
   finished?: boolean
   /** 空态文案 */
   emptyText?: string
+  variant?: 'home' | 'list'
+  layout?: 'grid' | 'list'
 }>(), {
   loading: false,
   finished: false,
   emptyText: '暂无商品',
+  variant: 'home',
+  layout: 'grid',
 })
 
 const emit = defineEmits<{
@@ -23,11 +27,24 @@ const emit = defineEmits<{
 
 <template>
   <view>
-    <view class="grid grid-cols-2 gap-2 px-3">
+    <view v-if="layout === 'list'" class="flex flex-col bg-white divide-y divide-#f0f0f0">
       <ProductCard
         v-for="item in products"
         :key="item.id"
         :product="item"
+        :variant="variant"
+        layout="list"
+        @click="emit('click', item)"
+        @add="emit('add', item)"
+      />
+    </view>
+    <view v-else class="grid grid-cols-2 gap-2 px-3">
+      <ProductCard
+        v-for="item in products"
+        :key="item.id"
+        :product="item"
+        :variant="variant"
+        layout="grid"
         @click="emit('click', item)"
         @add="emit('add', item)"
       />

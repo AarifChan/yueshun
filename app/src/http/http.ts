@@ -3,6 +3,7 @@ import type { CustomRequestOptions, HttpError, IResponse } from '@/http/types'
 import { nextTick } from 'vue'
 import { useTokenStore } from '@/store/token'
 import { isDoubleTokenMode } from '@/utils'
+import { ensureDevAutoLogin } from '@/utils/devAutoLogin'
 import { toLoginPage } from '@/utils/toLoginPage'
 import { createHttpError, getResponseMessage, HttpErrorType, isSuccessResultCode, ResultEnum, ShowMessage } from './tools/enum'
 
@@ -10,9 +11,10 @@ import { createHttpError, getResponseMessage, HttpErrorType, isSuccessResultCode
 let refreshing = false // 防止重复刷新 token 标识
 let taskQueue: (() => void)[] = [] // 刷新 token 请求队列
 
+const AUTH_URL_RE = /\/auth\/(login|refresh|wxLogin|logout|wecom)/
+
 export function http<T>(options: CustomRequestOptions) {
-  // 1. 返回 Promise 对象
-  return new Promise<T>((resolve, reject) => {
+  const run = () => new Promise<T>((resolve, reject) => {
     uni.request({
       ...options,
       dataType: 'json',
@@ -166,6 +168,11 @@ export function http<T>(options: CustomRequestOptions) {
       },
     })
   })
+  const url = options.url || ''
+  if (AUTH_URL_RE.test(url) || !import.meta.env.DEV) {
+    return run()
+  }
+  return ensureDevAutoLogin().then(() => run())
 }
 
 /**

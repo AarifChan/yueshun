@@ -808,6 +808,30 @@ func (h *ProductHandler) SortBrands(c *gin.Context) {
 	response.OkWithMessage(c, "排序成功", nil)
 }
 
+// collectCategoryAndDescendantIDs 返回根分类及其全部下级 id。
+// 商城按分类浏览时，商品通常挂在叶子分类上，需要把子分类一并纳入筛选。
+func collectCategoryAndDescendantIDs(db *gorm.DB, companyID, rootID uint) []uint {
+	if rootID == 0 {
+		return nil
+	}
+	var cats []model.ProductCategory
+	db.Select("id", "parent_id").Where("company_id = ?", companyID).Find(&cats)
+	children := make(map[uint][]uint, len(cats))
+	for _, cat := range cats {
+		children[cat.ParentID] = append(children[cat.ParentID], cat.ID)
+	}
+	ids := make([]uint, 0, 16)
+	var walk func(uint)
+	walk = func(id uint) {
+		ids = append(ids, id)
+		for _, childID := range children[id] {
+			walk(childID)
+		}
+	}
+	walk(rootID)
+	return ids
+}
+
 // ==================== 商品 ====================
 
 type ProductListReq struct {
@@ -823,9 +847,9 @@ type ProductListReq struct {
 	TopicCategory string `form:"topicCategory"`
 	StockStatus   string `form:"stockStatus"`
 	// Scope 开单商品搜索范围（bill.productSearchScope 设置）：inStock 仅搜索有库存商品 / onShelf 仅搜索上架商品
-	Scope         string `form:"scope"`
-	OrderBy       string `form:"orderBy"`
-	Order         string `form:"order"`
+	Scope   string `form:"scope"`
+	OrderBy string `form:"orderBy"`
+	Order   string `form:"order"`
 }
 
 var productOrderColumns = map[string]string{
@@ -971,7 +995,12 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 			kw, kw, kw, kw, kw, kw, kw, kw)
 	}
 	if req.CategoryID > 0 {
-		query = query.Where("products.category_id = ?", req.CategoryID)
+		// mall=1：包含当前分类及其下级，避免点一级/二级分类时只能命中直接挂在该节点上的商品
+		if c.Query("mall") == "1" {
+			query = query.Where("products.category_id IN ?", collectCategoryAndDescendantIDs(h.db, companyID, req.CategoryID))
+		} else {
+			query = query.Where("products.category_id = ?", req.CategoryID)
+		}
 	}
 	if req.BrandID > 0 {
 		query = query.Where("products.brand_id = ?", req.BrandID)
@@ -1174,14 +1203,18 @@ func (h *ProductHandler) GetProduct(c *gin.Context) {
 		tagIDs = append(tagIDs, r.TagID)
 	}
 
-	response.Ok(c, gin.H{
+	payload := gin.H{
 		"product":    product,
 		"units":      units,
 		"barcodes":   barcodes,
 		"totalStock": totalStock,
 		"specItems":  specItems,
 		"tagIds":     tagIDs,
-	})
+	}
+	for k, v := range h.mallProductDetailExtras(companyID, uint(id), product, units, specItems, totalStock) {
+		payload[k] = v
+	}
+	response.Ok(c, payload)
 }
 
 func (h *ProductHandler) CreateProduct(c *gin.Context) {

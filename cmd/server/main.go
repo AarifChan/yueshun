@@ -266,6 +266,10 @@ func autoMigrate(db *gorm.DB) error {
 		&model.MallCart{},
 		&model.MallOrder{},
 		&model.MallOrderItem{},
+		&model.MallAddress{},
+		&model.MallInvoice{},
+		&model.MallFavorite{},
+		&model.MallUserSetting{},
 		// CRM模块
 		&model.FollowUp{},
 		&model.Opportunity{},

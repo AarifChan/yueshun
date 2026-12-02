@@ -19,7 +19,15 @@ export const excludeLoginPathList = getAllPages('excludeLoginPath').map(page => 
 // 排除在外的列表，白名单策略指白名单列表，黑名单策略指黑名单列表
 // 约定：内部业务页追加到本列表；商城页保持默认放行
 export const EXCLUDE_LOGIN_PATH_LIST = [
-  '/pages/me/me', // 「我的」展示员工身份信息，需要登录
+  // 「我的」支持未登录态，不加入黑名单
+  '/pages/me/orders',
+  '/pages/me/points-mall',
+  '/pages/me/coupon-center',
+  '/pages/me/statement',
+  '/pages/me/favorites',
+  '/pages/me/invoices',
+  '/pages/me/addresses',
+  '/pages/me/downloads',
   ...excludeLoginPathList, // 都是以 / 开头的 path
 ]
 

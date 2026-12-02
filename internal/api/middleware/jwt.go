@@ -167,6 +167,28 @@ func JWTMiddleware() gin.HandlerFunc {
 	}
 }
 
+// TryOptionalAuth 若请求带有合法 Bearer Token 则写入公司/用户上下文，否则忽略。
+// 用于商城分类树等允许未登录访问的只读接口，不会在缺 token 时返回 401。
+func TryOptionalAuth(c *gin.Context) {
+	authHeader := c.GetHeader("Authorization")
+	if authHeader == "" {
+		return
+	}
+	parts := strings.SplitN(authHeader, " ", 2)
+	if len(parts) != 2 || parts[0] != "Bearer" || parts[1] == "" {
+		return
+	}
+	claims, err := ParseToken(parts[1])
+	if err != nil {
+		return
+	}
+	c.Set("userID", claims.UserID)
+	c.Set("username", claims.Username)
+	c.Set("roleID", claims.RoleID)
+	c.Set("deptID", claims.DeptID)
+	c.Set("companyID", claims.CompanyID)
+}
+
 // GetCompanyID 从上下文获取公司 ID
 func GetCompanyID(c *gin.Context) uint {
 	if v, exists := c.Get("companyID"); exists {

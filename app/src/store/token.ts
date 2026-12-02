@@ -117,6 +117,20 @@ export const useTokenStore = defineStore(
      * @param loginForm 登录参数
      * @returns 登录结果
      */
+    /**
+     * 静默登录：不弹 toast。仅供本地开发自动登录等场景使用。
+     */
+    const loginSilent = async (loginForm: ILoginForm) => {
+      try {
+        const res = await _login(loginForm)
+        await _postLogin(res)
+        return res
+      }
+      finally {
+        updateNowTime()
+      }
+    }
+
     const login = async (loginForm: ILoginForm) => {
       try {
         const res = await _login(loginForm)
@@ -317,6 +331,7 @@ export const useTokenStore = defineStore(
     return {
       // 核心API方法
       login,
+      loginSilent,
       wxLogin,
       wecomMpLogin,
       logout,

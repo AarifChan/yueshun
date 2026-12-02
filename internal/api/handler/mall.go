@@ -50,6 +50,8 @@ func (h *MallHandler) RegisterRoutes(r *gin.RouterGroup) {
 		mo.PUT("/:id/complete", h.CompleteMallOrder)
 		mo.PUT("/:id/cancel", h.CancelMallOrder)
 	}
+
+	h.registerMallMeRoutes(r)
 }
 
 type MallProductListReq struct {
@@ -223,7 +225,7 @@ type AddCartReq struct {
 	CustomerID uint    `json:"customerId" binding:"required"`
 	ProductID  uint    `json:"productId" binding:"required"`
 	Quantity   float64 `json:"quantity" binding:"required,gt=0"`
-	Price      float64 `json:"price" binding:"required,gte=0"`
+	Price      float64 `json:"price" binding:"gte=0"`
 }
 
 func (h *MallHandler) AddCart(c *gin.Context) {
@@ -363,7 +365,7 @@ func (h *MallHandler) GetMallOrder(c *gin.Context) {
 type MallOrderItemReq struct {
 	ProductID uint    `json:"productId" binding:"required"`
 	Quantity  float64 `json:"quantity" binding:"required,gt=0"`
-	Price     float64 `json:"price" binding:"required,gte=0"`
+	Price     float64 `json:"price" binding:"gte=0"`
 	Remark    string  `json:"remark"`
 }
 

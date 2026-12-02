@@ -93,6 +93,9 @@ func SetupRouter(db *gorm.DB, jwtCfg *middleware.JWTConfig, wecomCfg *wecom.Conf
 		authHandler.RegisterRoutes(v1)
 		wecomAuthHandler.RegisterRoutes(v1)
 
+		// 商城分类树只读（未登录可访问，仅 mall 可见分类，不含商品列表/价格）
+		v1.GET("/mall/categories/tree", productHandler.GetMallCategoryTree)
+
 		// 需要认证的路由组
 		authorized := v1.Group("")
 		authorized.Use(middleware.JWTMiddleware())

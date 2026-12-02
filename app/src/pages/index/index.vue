@@ -8,6 +8,7 @@ import CategoryGrid from './components/CategoryGrid.vue'
 import HomeTabs from './components/HomeTabs.vue'
 import NoticeBar from './components/NoticeBar.vue'
 import ProductGrid from './components/ProductGrid.vue'
+import MallSpecSheet from '@/components/mall/MallSpecSheet.vue'
 import SearchBar from './components/SearchBar.vue'
 
 defineOptions({
@@ -117,13 +118,23 @@ function handleScan(code: string) {
 }
 
 function handleProductClick(product: IMallProduct) {
-  // TODO: 商品详情页
-  uni.showToast({ title: product.mallName || product.name, icon: 'none' })
+  if (!product?.id) {
+    return
+  }
+  uni.navigateTo({
+    url: `/pages/product/detail?id=${product.id}`,
+  })
 }
 
-function handleAddCart(_product: IMallProduct) {
-  // TODO: 接入购物车接口
-  uni.showToast({ title: '购物车功能开发中', icon: 'none' })
+const specSheetVisible = ref(false)
+const specSheetProductId = ref(0)
+
+function handleAddCart(product: IMallProduct) {
+  if (!product?.id) {
+    return
+  }
+  specSheetProductId.value = product.id
+  specSheetVisible.value = true
 }
 
 function handleFollow() {
@@ -205,5 +216,6 @@ onPullDownRefresh(async () => {
         @add="handleAddCart"
       />
     </template>
+      <MallSpecSheet v-model:visible="specSheetVisible" :product-id="specSheetProductId" />
   </view>
 </template>

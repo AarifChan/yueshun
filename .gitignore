@@ -64,6 +64,8 @@ lerna-debug.log*
 !.env.template
 # app/env/ 下的 uni-app 环境配置按项目约定入库（不含密钥）
 !app/env/.env.*
+# 本地覆盖（含开发免登录账号）不要入库；必须写在 !app/env/.env.* 之后
+app/env/.env*.local
 
 # ========== 数据库 ==========
 *.db
