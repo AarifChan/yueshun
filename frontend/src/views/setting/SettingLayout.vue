@@ -5,16 +5,27 @@
     </div>
     <div class="setting-main">
       <aside class="setting-menu">
-        <div
-          v-for="item in menu"
-          :key="item.path"
-          class="menu-item"
-          :class="{ active: route.path === item.path }"
-          @click="go(item.path)"
-        >
-          <el-icon :size="17"><component :is="item.icon" /></el-icon>
-          <span>{{ item.title }}</span>
-        </div>
+        <template v-for="item in menu" :key="item.path || item.title">
+          <div
+            class="menu-item"
+            :class="{ active: isParentActive(item), open: item.children && rightsOpen }"
+            @click="onParentClick(item)"
+          >
+            <el-icon :size="17"><component :is="item.icon" /></el-icon>
+            <span>{{ item.title }}</span>
+          </div>
+          <div v-if="item.children && rightsOpen" class="sub-menu">
+            <div
+              v-for="child in item.children"
+              :key="child.path"
+              class="sub-item"
+              :class="{ active: route.path === child.path }"
+              @click.stop="go(child.path)"
+            >
+              {{ child.title }}
+            </div>
+          </div>
+        </template>
       </aside>
       <div class="setting-content">
         <router-view v-slot="{ Component }">
@@ -26,10 +37,13 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
+
+const rightsPaths = ['/setting/app-rights', '/setting/rights-group', '/setting/employee-rights']
 
 const menu = [
   { title: '基础设置', icon: 'SetUp', path: '/setting/basic' },
@@ -40,10 +54,38 @@ const menu = [
   { title: 'CRM设置', icon: 'UserFilled', path: '/setting/crm' },
   { title: '仓配设置', icon: 'Van', path: '/setting/warehouse-dist' },
   { title: '打印设置', icon: 'Printer', path: '/setting/print' },
-  { title: '权限设置', icon: 'Lock', path: '/setting/employee-rights' },
-  { title: '应用授权', icon: 'Key', path: '/setting/app-rights' },
+  {
+    title: '权限设置',
+    icon: 'Lock',
+    path: '/setting/employee-rights',
+    children: [
+      { title: '应用授权', path: '/setting/app-rights' },
+      { title: '权限组', path: '/setting/rights-group' },
+      { title: '职员权限', path: '/setting/employee-rights' },
+    ],
+  },
   { title: '企业设置', icon: 'OfficeBuilding', path: '/setting/enterprise' },
 ]
+
+const rightsOpen = ref(rightsPaths.includes(route.path))
+
+watch(() => route.path, (p) => {
+  if (rightsPaths.includes(p)) rightsOpen.value = true
+})
+
+function isParentActive(item: { path?: string; children?: { path: string }[] }) {
+  if (item.children) return rightsPaths.includes(route.path)
+  return route.path === item.path
+}
+
+function onParentClick(item: { path?: string; children?: { path: string }[] }) {
+  if (item.children) {
+    rightsOpen.value = true
+    if (!rightsPaths.includes(route.path)) go('/setting/app-rights')
+    return
+  }
+  if (item.path && item.path !== route.path) go(item.path)
+}
 
 function go(path: string) {
   if (path !== route.path) router.push(path)
@@ -99,9 +141,30 @@ function go(path: string) {
   color: #3b5bfd;
   font-weight: 600;
 }
+.sub-menu {
+  margin: 0 0 8px 28px;
+}
+.sub-item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #303133;
+  cursor: pointer;
+  margin-bottom: 2px;
+}
+.sub-item:hover {
+  background: #f5f7fa;
+}
+.sub-item.active {
+  color: #1447ff;
+  font-weight: 600;
+  background: #f0f3ff;
+}
 .setting-content {
   flex: 1;
   min-width: 0;
   padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
 }
 </style>

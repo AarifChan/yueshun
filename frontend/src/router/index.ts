@@ -1219,7 +1219,7 @@ const router = createRouter({
                 items: [
                   { title: '企业设置', path: '/setting/enterprise' },
                   { title: '应用授权', path: '/setting/app-rights' },
-                  { title: '权限组', path: '/roles' },
+                  { title: '权限组', path: '/setting/rights-group' },
                   { title: '职员权限', path: '/setting/employee-rights' },
                 ],
               },
@@ -1289,6 +1289,12 @@ const router = createRouter({
               name: 'SettingAppRights',
               component: () => import('@/views/setting/AppRightsView.vue'),
               meta: { title: '应用授权', icon: 'Key' },
+            },
+            {
+              path: 'rights-group',
+              name: 'SettingRightsGroup',
+              component: () => import('@/views/setting/RightsGroupView.vue'),
+              meta: { title: '权限组', icon: 'Lock' },
             },
             {
               path: 'employee-rights',

@@ -44,6 +44,8 @@ type Role struct {
 	Code        string `json:"code" gorm:"size:64;index"`
 	Description string `json:"description" gorm:"size:255"`
 	Status      int8   `json:"status" gorm:"default:1"`
+	// Config 权限组功能/数据/字段/特殊权限（JSON）。重启服务后 AutoMigrate 才会建列。
+	Config string `json:"config" gorm:"type:text"`
 }
 
 // Permission 权限

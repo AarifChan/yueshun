@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -40,17 +41,19 @@ type RoleListReq struct {
 }
 
 type CreateRoleReq struct {
-	Name        string `json:"name" binding:"required,max=64"`
-	Code        string `json:"code" binding:"required,max=64"`
-	Description string `json:"description" binding:"max=255"`
-	Status      int8   `json:"status" binding:"oneof=0 1"`
+	Name        string          `json:"name" binding:"required,max=64"`
+	Code        string          `json:"code" binding:"required,max=64"`
+	Description string          `json:"description" binding:"max=255"`
+	Status      int8            `json:"status" binding:"oneof=0 1"`
+	Config      json.RawMessage `json:"config"`
 }
 
 type UpdateRoleReq struct {
-	Name        string `json:"name" binding:"max=64"`
-	Code        string `json:"code" binding:"max=64"`
-	Description string `json:"description" binding:"max=255"`
-	Status      int8   `json:"status" binding:"oneof=0 1"`
+	Name        string          `json:"name" binding:"max=64"`
+	Code        string          `json:"code" binding:"max=64"`
+	Description string          `json:"description" binding:"max=255"`
+	Status      int8            `json:"status" binding:"oneof=0 1"`
+	Config      json.RawMessage `json:"config"`
 }
 
 func (h *RoleHandler) ListRoles(c *gin.Context) {
@@ -79,7 +82,42 @@ func (h *RoleHandler) ListRoles(c *gin.Context) {
 	var list []model.Role
 	query.Order("created_at DESC").Offset((req.Page - 1) * req.PageSize).Limit(req.PageSize).Find(&list)
 
-	response.OkWithPage(c, list, req.Page, req.PageSize, int(total))
+	type roleCount struct {
+		RoleID uint  `gorm:"column:role_id"`
+		Cnt    int64 `gorm:"column:cnt"`
+	}
+	var counts []roleCount
+	h.db.Model(&model.Employee{}).
+		Select("role_id, count(*) as cnt").
+		Where("company_id = ? AND deleted_at IS NULL", companyID).
+		Group("role_id").
+		Scan(&counts)
+	cntMap := map[uint]int64{}
+	for _, c := range counts {
+		cntMap[c.RoleID] = c.Cnt
+	}
+
+	rows := make([]gin.H, 0, len(list))
+	for _, r := range list {
+		roleType := 0
+		switch {
+		case r.Code == "super_admin" || r.Name == "系统管理员" || r.Name == "超级管理员":
+			roleType = 1
+		case r.Code == "admin" || r.Name == "管理员":
+			roleType = 2
+		}
+		var cfg interface{}
+		if r.Config != "" {
+			cfg = json.RawMessage(r.Config)
+		}
+		rows = append(rows, gin.H{
+			"id": r.ID, "name": r.Name, "code": r.Code, "description": r.Description,
+			"status": r.Status, "memberCount": cntMap[r.ID], "roleType": roleType,
+			"config": cfg, "createdAt": r.CreatedAt, "updatedAt": r.UpdatedAt,
+		})
+	}
+
+	response.OkWithPage(c, rows, req.Page, req.PageSize, int(total))
 }
 
 func (h *RoleHandler) CreateRole(c *gin.Context) {
@@ -108,6 +146,7 @@ func (h *RoleHandler) CreateRole(c *gin.Context) {
 		Code:                 req.Code,
 		Description:          req.Description,
 		Status:               req.Status,
+		Config:               string(req.Config),
 	}
 	if err := h.db.Create(&role).Error; err != nil {
 		log.Error().Err(err).Msg("create role failed")
@@ -144,6 +183,9 @@ func (h *RoleHandler) UpdateRole(c *gin.Context) {
 	}
 	role.Description = req.Description
 	role.Status = req.Status
+	if len(req.Config) > 0 {
+		role.Config = string(req.Config)
+	}
 
 	if err := h.db.Save(&role).Error; err != nil {
 		log.Error().Err(err).Msg("update role failed")

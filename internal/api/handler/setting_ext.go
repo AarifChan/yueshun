@@ -249,7 +249,7 @@ func (h *SettingExtHandler) ProductRelationList(c *gin.Context) {
 func (h *SettingExtHandler) ProductRelationSave(c *gin.Context) {
 	companyID := middleware.GetCompanyID(c)
 	var req struct {
-		ProductID uint   `json:"productId" binding:"required"`
+		ProductID  uint   `json:"productId" binding:"required"`
 		RelatedIDs []uint `json:"relatedIds"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -291,10 +291,14 @@ func (h *SettingExtHandler) EmployeePermissionList(c *gin.Context) {
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "30"))
 	companyID := middleware.GetCompanyID(c)
 	keyword := c.Query("keyword")
+	deptID, _ := strconv.Atoi(c.Query("deptId"))
 
 	eq := h.db.Model(&model.Employee{}).Where("company_id = ? AND deleted_at IS NULL", companyID)
 	if keyword != "" {
 		eq = eq.Where("name ILIKE ? OR username ILIKE ?", "%"+keyword+"%", "%"+keyword+"%")
+	}
+	if deptID > 0 {
+		eq = eq.Where("dept_id = ?", deptID)
 	}
 	var total int64
 	eq.Count(&total)
@@ -319,9 +323,9 @@ func (h *SettingExtHandler) EmployeePermissionList(c *gin.Context) {
 		p := perms[e.ID]
 		rows = append(rows, gin.H{
 			"employeeId": e.ID, "name": e.Name, "username": e.Username,
-			"roleName": roleNames[e.RoleID],
+			"roleName": roleNames[e.RoleID], "roleId": e.RoleID, "deptId": e.DeptID,
 			"appScopes": p.AppScopes, "customerScope": valueOrDefault(p.CustomerScope, "all"),
-			"employeeScope": valueOrDefault(p.EmployeeScope, "all"),
+			"employeeScope":  valueOrDefault(p.EmployeeScope, "all"),
 			"warehouseScope": p.WarehouseScope, "supplierScope": valueOrDefault(p.SupplierScope, "all"),
 			"productScope": valueOrDefault(p.ProductScope, "all"),
 			"accountScope": p.AccountScope, "loginTimeRange": p.LoginTimeRange,
