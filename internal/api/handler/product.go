@@ -857,9 +857,12 @@ var productOrderColumns = map[string]string{
 	"barcode":   "products.barcode",
 	"name":      "products.name",
 	"createdAt": "products.created_at",
-	// sales_qty / 排序权重为 ListProducts 查询中的计算列，供商城端排序使用
+	// sales_qty / 排序权重 / 价格区间为 ListProducts 查询中的计算列
 	"salesQty":       "sales_qty",
 	"mallSortWeight": "products.mall_sort_weight",
+	"purchasePrice":  "purchase_price_min",
+	"defaultPrice":   "default_price",
+	"retailPrice":    "list_retail_price",
 }
 
 type CreateProductReq struct {
@@ -960,17 +963,21 @@ type UpdateProductReq struct {
 
 type ProductResp struct {
 	model.Product
-	CategoryName  string   `json:"categoryName"`
-	BrandName     string   `json:"brandName"`
-	WarehouseName string   `json:"warehouseName"`
-	SupplierName  string   `json:"supplierName"`
-	TotalStock    float64  `json:"totalStock"`
-	SpecCount     int64    `json:"specCount"`
-	DefaultPrice  float64  `json:"defaultPrice"`
-	SalesQty      float64  `json:"salesQty"` // 销量（已完成销售出库累计）
-	Weight        float64  `json:"weight"`   // 商品重量(kg)，取首个规格行
-	Volume        float64  `json:"volume"`   // 商品体积(m³)，取首个规格行
-	Tags          []string `json:"tags" gorm:"-"`
+	CategoryName     string   `json:"categoryName"`
+	BrandName        string   `json:"brandName"`
+	WarehouseName    string   `json:"warehouseName"`
+	SupplierName     string   `json:"supplierName"`
+	TotalStock       float64  `json:"totalStock"`
+	SpecCount        int64    `json:"specCount"`
+	DefaultPrice     float64  `json:"defaultPrice"`
+	SalesQty         float64  `json:"salesQty"` // 销量（已完成销售出库累计）
+	Weight           float64  `json:"weight"`   // 商品重量(kg)，取首个规格行
+	Volume           float64  `json:"volume"`   // 商品体积(m³)，取首个规格行
+	Tags             []string `json:"tags" gorm:"-"`
+	PurchasePriceMin float64  `json:"purchasePriceMin"` // 参考采购价下限：单位 ref_price，否则 products.purchase_price
+	PurchasePriceMax float64  `json:"purchasePriceMax"` // 参考采购价上限，与小程序同一套字段
+	ListRetailPrice  float64  `json:"-"`                // 列表零售价：单位 retail_price，否则 products.retail_price
+	OnShelf          int8     `json:"onShelf"`          // 上下架：有规格时任一条上架即为上架，无规格时回退 products.status
 }
 
 func (h *ProductHandler) ListProducts(c *gin.Context) {
@@ -1065,7 +1072,15 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		COALESCE((SELECT product_prices.price FROM product_prices WHERE product_prices.product_id = products.id AND product_prices.unit_id = 0 AND product_prices.level_id = ? AND product_prices.customer_id = 0 LIMIT 1), 0) as default_price,
 		COALESCE((SELECT SUM(soi.quantity) FROM sales_out_stock_items soi JOIN sales_out_stocks so ON so.id = soi.out_stock_id AND so.deleted_at IS NULL WHERE soi.product_id = products.id AND so.company_id = ? AND so.status = 'completed'), 0) as sales_qty,
 		COALESCE((SELECT psi.weight FROM product_spec_items psi WHERE psi.product_id = products.id AND psi.deleted_at IS NULL ORDER BY psi.sort ASC, psi.id ASC LIMIT 1), 0) as weight,
-		COALESCE((SELECT psi.volume FROM product_spec_items psi WHERE psi.product_id = products.id AND psi.deleted_at IS NULL ORDER BY psi.sort ASC, psi.id ASC LIMIT 1), 0) as volume`, levelID, companyID).
+		COALESCE((SELECT psi.volume FROM product_spec_items psi WHERE psi.product_id = products.id AND psi.deleted_at IS NULL ORDER BY psi.sort ASC, psi.id ASC LIMIT 1), 0) as volume,
+		COALESCE(NULLIF((SELECT MIN(u.ref_price) FROM product_units u WHERE u.product_id = products.id AND u.deleted_at IS NULL), 0), products.purchase_price, 0) as purchase_price_min,
+		COALESCE(NULLIF((SELECT MAX(u.ref_price) FROM product_units u WHERE u.product_id = products.id AND u.deleted_at IS NULL), 0), products.purchase_price, 0) as purchase_price_max,
+		COALESCE((SELECT u.retail_price FROM product_units u WHERE u.product_id = products.id AND u.deleted_at IS NULL AND u.retail_price > 0 ORDER BY u.is_default DESC, u.id DESC LIMIT 1), products.retail_price, 0) as list_retail_price,
+		CASE
+			WHEN (SELECT COUNT(*) FROM product_spec_items psi WHERE psi.product_id = products.id AND psi.deleted_at IS NULL) = 0 THEN products.status
+			WHEN EXISTS (SELECT 1 FROM product_spec_items psi WHERE psi.product_id = products.id AND psi.deleted_at IS NULL AND psi.on_shelf = 1) THEN 1
+			ELSE 0
+		END as on_shelf`, levelID, companyID).
 		Joins("LEFT JOIN product_categories ON product_categories.id = products.category_id").
 		Joins("LEFT JOIN brands ON brands.id = products.brand_id").
 		Joins("LEFT JOIN warehouses ON warehouses.id = products.warehouse_id").
@@ -1078,6 +1093,8 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 	for i := range list {
 		productIDs = append(productIDs, list[i].ID)
 		list[i].Tags = []string{}
+		// 列表零售价与单位 retail_price 对齐（products.retail_price 多为 0），不回写数据库
+		list[i].RetailPrice = list[i].ListRetailPrice
 	}
 	if len(productIDs) > 0 {
 		type tagRow struct {

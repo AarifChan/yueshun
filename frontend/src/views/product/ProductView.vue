@@ -43,52 +43,80 @@
         </el-radio-group>
         <div class="filter-row">
           <div class="filter-cell" :style="filterCellStyle(keywordFilterConf)">
-            <el-input v-model="filters.keyword" placeholder="名称/编号/条码/规格/关键字" clearable @keyup.enter="handleSearch" />
+            <div class="filter-field">
+              <span class="filter-label">搜索</span>
+              <el-input v-model="filters.keyword" placeholder="商品名称/编号/条码/关键字" clearable @keyup.enter="handleSearch" />
+            </div>
           </div>
           <div v-for="conf in shownFilterConfs" :key="conf.key" class="filter-cell" :style="filterCellStyle(conf)">
-            <el-input v-if="conf.key === 'name'" v-model="filters.name" placeholder="请输入商品名称" clearable @keyup.enter="handleSearch" />
-            <el-tree-select
-              v-else-if="conf.key === 'category'"
-              v-model="filters.categoryId"
-              :data="categoryTree"
-              :props="{ label: 'name', children: 'children' }"
-              node-key="id"
-              check-strictly
-              clearable
-              placeholder="商品分类"
-              class="filter-control"
-              @change="handleFilterCategoryChange"
-            />
-            <el-select v-else-if="conf.key === 'tag'" v-model="filters.tagId" placeholder="商品标签" clearable class="filter-control">
-              <el-option v-for="tag in tagOptions" :key="tag.id" :label="tag.name" :value="tag.id" />
-            </el-select>
-            <el-select v-else-if="conf.key === 'topic'" v-model="filters.topicCategory" placeholder="专题分类" filterable allow-create clearable class="filter-control">
-              <el-option v-for="topic in topicOptions" :key="topic" :label="topic" :value="topic" />
-            </el-select>
-            <el-select v-else-if="conf.key === 'brand'" v-model="filters.brandId" placeholder="商品品牌" clearable class="filter-control">
-              <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.name" :value="brand.id" />
-            </el-select>
-            <el-select v-else-if="conf.key === 'image'" v-model="filters.hasImage" placeholder="商品图片" class="filter-control">
-              <el-option label="全部" value="" />
-              <el-option label="有图" :value="1" />
-              <el-option label="无图" :value="0" />
-            </el-select>
-            <el-select v-else-if="conf.key === 'status'" v-model="filters.status" placeholder="商品状态" class="filter-control">
-              <el-option label="全部" value="" />
-              <el-option label="已启用" :value="1" />
-              <el-option label="已禁用" :value="0" />
-            </el-select>
-            <el-select v-else-if="conf.key === 'stock'" v-model="filters.stockStatus" placeholder="库存状态" class="filter-control">
-              <el-option label="全部" value="" />
-              <el-option label="有库存" value="in" />
-              <el-option label="无库存" value="out" />
-            </el-select>
+            <div v-if="conf.key === 'name'" class="filter-field">
+              <span class="filter-label">商品名称</span>
+              <el-input v-model="filters.name" placeholder="请输入" clearable @keyup.enter="handleSearch" />
+            </div>
+            <div v-else-if="conf.key === 'category'" class="filter-field">
+              <span class="filter-label">商品分类</span>
+              <el-tree-select
+                v-model="filters.categoryId"
+                :data="categoryTree"
+                :props="{ label: 'name', children: 'children' }"
+                node-key="id"
+                check-strictly
+                clearable
+                placeholder="请选择"
+                class="filter-control"
+                @change="handleFilterCategoryChange"
+              />
+            </div>
+            <div v-else-if="conf.key === 'tag'" class="filter-field">
+              <span class="filter-label">商品标签</span>
+              <el-input v-model="tagKeyword" placeholder="请输入" clearable @clear="clearTagFilter" @keyup.enter="handleTagKeywordSearch">
+                <template #append>
+                  <el-button class="tag-picker-btn" @click="openTagPicker">...</el-button>
+                </template>
+              </el-input>
+            </div>
+            <div v-else-if="conf.key === 'topic'" class="filter-field">
+              <span class="filter-label">专题分类</span>
+              <el-select v-model="filters.topicCategory" placeholder="请选择" filterable allow-create clearable class="filter-control">
+                <el-option v-for="topic in topicOptions" :key="topic" :label="topic" :value="topic" />
+              </el-select>
+            </div>
+            <div v-else-if="conf.key === 'brand'" class="filter-field">
+              <span class="filter-label">商品品牌</span>
+              <el-select v-model="filters.brandId" placeholder="请选择" clearable class="filter-control">
+                <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.name" :value="brand.id" />
+              </el-select>
+            </div>
+            <div v-else-if="conf.key === 'image'" class="filter-field">
+              <span class="filter-label">商品图片</span>
+              <el-select v-model="filters.hasImage" placeholder="商品图片" class="filter-control">
+                <el-option label="商品图片" value="" />
+                <el-option label="有图" :value="1" />
+                <el-option label="无图" :value="0" />
+              </el-select>
+            </div>
+            <div v-else-if="conf.key === 'status'" class="filter-field">
+              <span class="filter-label">商品状态</span>
+              <el-select v-model="filters.status" placeholder="商品状态" class="filter-control">
+                <el-option label="全部" value="" />
+                <el-option label="已启用" :value="1" />
+                <el-option label="已禁用" :value="0" />
+              </el-select>
+            </div>
+            <div v-else-if="conf.key === 'stock'" class="filter-field">
+              <span class="filter-label">库存状态</span>
+              <el-select v-model="filters.stockStatus" placeholder="库存状态" class="filter-control">
+                <el-option label="全部" value="" />
+                <el-option label="有库存" value="in" />
+                <el-option label="无库存" value="out" />
+              </el-select>
+            </div>
           </div>
           <div class="filter-actions">
             <el-tooltip content="筛选项设置" placement="top">
               <el-button :icon="Setting" @click="openFilterDialog" />
             </el-tooltip>
-            <el-button type="primary" @click="handleSearch">查 询</el-button>
+            <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
           </div>
         </div>
         <div class="table-wrap">
@@ -100,6 +128,7 @@
           stripe
           height="100%"
           row-key="id"
+          highlight-current-row
           :expand-row-keys="expandedKeys"
           @sort-change="handleSortChange"
           @selection-change="(rows: ProductListItem[]) => (selectedProducts = rows)"
@@ -111,7 +140,14 @@
                   <el-table-column prop="specValue" label="规格值" min-width="120" />
                   <el-table-column prop="code" label="商品编号" min-width="110" />
                   <el-table-column label="规格条码" min-width="110"><template #default="{ row: spec }">{{ spec.barcode || '-' }}</template></el-table-column>
-                  <el-table-column label="上架" width="70"><template #default="{ row: spec }">{{ spec.onShelf === 1 ? '是' : '否' }}</template></el-table-column>
+                  <el-table-column label="上下架状态" width="100">
+                    <template #default="{ row: spec }">
+                      <span class="shelf-status">
+                        <i class="shelf-dot" :class="spec.onShelf === 1 ? 'on' : 'off'" />
+                        {{ spec.onShelf === 1 ? '上架' : '下架' }}
+                      </span>
+                    </template>
+                  </el-table-column>
                   <el-table-column prop="weight" label="重量" width="90" />
                   <el-table-column prop="volume" label="体积" width="90" />
                 </el-table>
@@ -122,7 +158,7 @@
           <el-table-column width="60" :fixed="freezeCount > 0 ? 'left' : undefined">
             <template #header>
               <el-tooltip content="表头字段设置" placement="top">
-                <el-icon class="col-setting-icon" @click="openColumnDialog"><Setting /></el-icon>
+                <el-icon class="col-setting-icon" @click="openColumnDialog"><Clock /></el-icon>
               </el-tooltip>
             </template>
             <template #default="{ row, $index }">
@@ -133,6 +169,20 @@
             </template>
           </el-table-column>
           <el-table-column type="selection" width="45" :fixed="freezeCount > 0 ? 'left' : undefined" />
+          <el-table-column label="操作" width="60" :fixed="freezeCount > 0 ? 'left' : undefined">
+            <template #default="{ row }">
+              <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, row)">
+                <el-button text class="op-more"><el-icon><MoreFilled /></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="view">查看</el-dropdown-item>
+                    <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                    <el-dropdown-item command="delete">删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </template>
+          </el-table-column>
           <el-table-column
             v-for="(col, idx) in visibleColumns"
             :key="col.key"
@@ -141,6 +191,7 @@
             :width="col.width"
             :min-width="col.minWidth"
             :sortable="col.sortable ? 'custom' : false"
+            :show-overflow-tooltip="['purchasePrice', 'defaultPrice', 'retailPrice'].includes(col.key)"
             :fixed="idx < freezeCount ? 'left' : undefined"
           >
             <template v-if="col.key === 'brand'" #header>
@@ -164,54 +215,77 @@
                 </el-dropdown>
               </span>
             </template>
+            <template v-else-if="col.key === 'salesQty'" #header>
+              <span class="sales-header">
+                <span>销量</span>
+                <el-tooltip content="已完成销售出库的累计销量" placement="top">
+                  <el-icon class="sales-info-icon"><InfoFilled /></el-icon>
+                </el-tooltip>
+              </span>
+            </template>
             <template #default="{ row }">
               <template v-if="col.key === 'image'">
                 <el-image v-if="row.image" :src="row.image" fit="cover" class="thumb" :preview-src-list="[row.image]" preview-teleported />
                 <div v-else class="thumb thumb-placeholder"><el-icon><Picture /></el-icon></div>
               </template>
               <el-link v-else-if="col.key === 'name'" type="primary" :underline="false" @click="goDetail(row.id)">{{ row.name }}</el-link>
-              <template v-else-if="col.key === 'spec'">{{ row.specCount ?? 0 }}种</template>
+              <template v-else-if="col.key === 'spec'">
+                <el-link v-if="row.specCount" type="primary" :underline="false" @click.stop="toggleExpand(row)">{{ row.specCount }}种</el-link>
+                <span v-else>无</span>
+              </template>
+              <template v-else-if="col.key === 'shelfStatus'">
+                <span class="shelf-status">
+                  <i class="shelf-dot" :class="isOnShelf(row) ? 'on' : 'off'" />
+                  {{ isOnShelf(row) ? '上架' : '下架' }}
+                </span>
+              </template>
               <template v-else>{{ cellText(col.key, row) }}</template>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="70">
+        </el-table>
+        <el-table v-else :data="specList" v-loading="loading" border stripe height="100%" highlight-current-row @selection-change="(rows: SpecListItem[]) => (selectedSpecs = rows)">
+          <el-table-column width="60">
+            <template #default="{ $index }">
+              <span class="index-num">{{ (pagination.page - 1) * pagination.pageSize + $index + 1 }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column type="selection" width="45" />
+          <el-table-column label="操作" width="60">
             <template #default="{ row }">
-              <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, row)">
-                <el-button text><el-icon><MoreFilled /></el-icon></el-button>
+              <el-dropdown trigger="click">
+                <el-button text class="op-more"><el-icon><MoreFilled /></el-icon></el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="view">查看</el-dropdown-item>
-                    <el-dropdown-item command="edit">编辑</el-dropdown-item>
-                    <el-dropdown-item command="delete">删除</el-dropdown-item>
+                    <el-dropdown-item @click="goDetail(row.productId)">查看</el-dropdown-item>
+                    <el-dropdown-item @click="goEdit(row.productId)">编辑</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
             </template>
           </el-table-column>
-        </el-table>
-        <el-table v-else :data="specList" v-loading="loading" border stripe height="100%" @selection-change="(rows: SpecListItem[]) => (selectedSpecs = rows)">
-          <el-table-column type="selection" width="45" />
-          <el-table-column label="商品图片" width="80">
+          <el-table-column label="图片" width="70">
             <template #default="{ row }">
               <el-image v-if="row.productImage" :src="row.productImage" fit="cover" class="thumb" :preview-src-list="[row.productImage]" preview-teleported />
               <div v-else class="thumb thumb-placeholder"><el-icon><Picture /></el-icon></div>
             </template>
+          </el-table-column>
+          <el-table-column prop="code" label="商品编号" min-width="110" />
+          <el-table-column prop="specValue" label="规格值" min-width="120">
+            <template #default="{ row }">{{ row.specValue || '无' }}</template>
           </el-table-column>
           <el-table-column label="商品名称" min-width="160">
             <template #default="{ row }">
               <el-link type="primary" :underline="false" @click="goDetail(row.productId)">{{ row.productName }}</el-link>
             </template>
           </el-table-column>
-          <el-table-column prop="specValue" label="规格值" min-width="120" />
-          <el-table-column prop="code" label="商品编号" min-width="110" />
           <el-table-column prop="barcode" label="规格条码" min-width="110"><template #default="{ row }">{{ row.barcode || '-' }}</template></el-table-column>
           <el-table-column prop="brandName" label="商品品牌" min-width="100"><template #default="{ row }">{{ row.brandName || '-' }}</template></el-table-column>
-          <el-table-column label="上架" width="80"><template #default="{ row }">{{ row.onShelf === 1 ? '是' : '否' }}</template></el-table-column>
-          <el-table-column label="操作" width="110">
+          <el-table-column label="上下架状态" min-width="100">
             <template #default="{ row }">
-              <el-link type="primary" :underline="false" @click="goDetail(row.productId)">查看</el-link>
-              <el-divider direction="vertical" />
-              <el-link type="primary" :underline="false" @click="goEdit(row.productId)">编辑</el-link>
+              <span class="shelf-status">
+                <i class="shelf-dot" :class="row.onShelf === 1 ? 'on' : 'off'" />
+                {{ row.onShelf === 1 ? '上架' : '下架' }}
+              </span>
             </template>
           </el-table-column>
         </el-table>
@@ -279,6 +353,17 @@
             <el-button type="primary" @click="applyColumns">确定</el-button>
           </span>
         </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="tagPickerVisible" title="选择商品标签" width="480px">
+      <el-input v-model="tagPickerKeyword" placeholder="请输入标签名称" clearable :prefix-icon="Search" class="filter-dialog-search" />
+      <el-table :data="filteredTagOptions" height="360" highlight-current-row @row-click="pickTag">
+        <el-table-column prop="name" label="商品标签" min-width="200" />
+      </el-table>
+      <template #footer>
+        <el-button @click="clearTagFilter(); tagPickerVisible = false">清空</el-button>
+        <el-button @click="tagPickerVisible = false">取消</el-button>
       </template>
     </el-dialog>
 
@@ -420,7 +505,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, ArrowRight, CaretBottom, Close, DArrowLeft, DArrowRight, MoreFilled, Picture, Plus, Rank, Refresh, Search, Setting, UploadFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, CaretBottom, Clock, Close, DArrowLeft, DArrowRight, InfoFilled, MoreFilled, Picture, Plus, Rank, Refresh, Search, Setting, UploadFilled } from '@element-plus/icons-vue'
 import type { UploadFile } from 'element-plus'
 import Sortable from 'sortablejs'
 import {
@@ -460,12 +545,65 @@ const filters = reactive<{ keyword: string; name: string; categoryId?: number; b
   topicCategory: '',
   stockStatus: '',
   hasImage: '',
-  status: '',
+  status: 1,
 })
 
 const categoryTree = ref<CategoryNode[]>([])
 const sideTreeRef = ref()
 const tagOptions = ref<ProductTag[]>([])
+const tagKeyword = ref('')
+const tagPickerVisible = ref(false)
+const tagPickerKeyword = ref('')
+const filteredTagOptions = computed(() => {
+  const kw = tagPickerKeyword.value.trim().toLowerCase()
+  if (!kw) return tagOptions.value
+  return tagOptions.value.filter((t) => t.name.toLowerCase().includes(kw))
+})
+
+function syncTagKeywordFromId() {
+  const tag = tagOptions.value.find((t) => t.id === filters.tagId)
+  tagKeyword.value = tag?.name ?? ''
+}
+
+function openTagPicker() {
+  tagPickerKeyword.value = tagKeyword.value
+  tagPickerVisible.value = true
+}
+
+function pickTag(tag: ProductTag) {
+  filters.tagId = tag.id
+  tagKeyword.value = tag.name
+  tagPickerVisible.value = false
+  pagination.page = 1
+  fetchList()
+}
+
+function clearTagFilter() {
+  filters.tagId = undefined
+  tagKeyword.value = ''
+  tagPickerKeyword.value = ''
+  pagination.page = 1
+  fetchList()
+}
+
+function handleTagKeywordSearch() {
+  const kw = tagKeyword.value.trim()
+  if (!kw) {
+    clearTagFilter()
+    return
+  }
+  const exact = tagOptions.value.find((t) => t.name === kw)
+  const partial = tagOptions.value.find((t) => t.name.includes(kw))
+  const tag = exact ?? partial
+  if (tag) {
+    filters.tagId = tag.id
+    tagKeyword.value = tag.name
+  } else {
+    filters.tagId = undefined
+  }
+  pagination.page = 1
+  fetchList()
+}
 const brandOptions = ref<{ id: number; name: string }[]>([])
 const topicOptions = ref<string[]>([])
 const categoryPanelCollapsed = ref(false)
@@ -482,7 +620,7 @@ function handleCategoryRootClick() {
 }
 
 const sortState = reactive<{ orderBy?: string; order?: 'asc' | 'desc' }>({})
-const SORTABLE_KEYS = new Set(['code', 'barcode', 'name'])
+const SORTABLE_KEYS = new Set(['code', 'barcode', 'name', 'purchasePrice', 'defaultPrice', 'retailPrice', 'salesQty'])
 
 function handleSortChange({ prop, order }: { prop: string; order: 'ascending' | 'descending' | null }) {
   if (!order || !SORTABLE_KEYS.has(prop)) {
@@ -562,12 +700,12 @@ const ALL_COLUMNS: ColumnDef[] = [
   { key: 'pinyin', label: '拼音码', minWidth: 100 },
   { key: 'unit', label: '基本单位', width: 90 },
   { key: 'conversion', label: '换算关系', minWidth: 100 },
-  { key: 'purchasePrice', label: '参考采购价', minWidth: 100 },
+  { key: 'purchasePrice', label: '参考采购价', minWidth: 120, sortable: true },
   { key: 'latestPurchase', label: '最近进价', minWidth: 100 },
-  { key: 'defaultPrice', label: '默认订货价', minWidth: 100 },
-  { key: 'retailPrice', label: '零售价', minWidth: 90 },
+  { key: 'defaultPrice', label: '默认订货价', minWidth: 110, sortable: true },
+  { key: 'retailPrice', label: '零售价', minWidth: 100, sortable: true },
   { key: 'warehouse', label: '出库仓库', minWidth: 100 },
-  { key: 'salesQty', label: '销量', width: 80 },
+  { key: 'salesQty', label: '销量', width: 90, sortable: true },
   { key: 'remark', label: '备注', minWidth: 140 },
   { key: 'totalStock', label: '库存总量', minWidth: 90 },
   { key: 'availableStock', label: '可用库存量', minWidth: 100 },
@@ -608,8 +746,28 @@ function isRequiredColumn(key: string) {
   return !!ALL_COLUMNS.find((c) => c.key === key)?.required
 }
 
-function fmtPrice(v?: number) {
-  return v === undefined || v === null ? '-' : v.toFixed(2)
+/** 金额显示：与指掌列表一致，带 ¥，去掉多余小数零，空或 0 显示 ¥0 */
+function fmtPrice(v?: number | null) {
+  if (v === undefined || v === null || Number.isNaN(Number(v))) return '¥0'
+  const n = Number(v)
+  if (n === 0) return '¥0'
+  return `¥${String(Number(n.toFixed(4)))}`
+}
+
+function fmtPurchasePrice(row: ProductListItem) {
+  const min = row.purchasePriceMin
+  const max = row.purchasePriceMax
+  const hasRange = min !== undefined && min !== null && max !== undefined && max !== null
+  if (hasRange && Number(min) !== Number(max)) {
+    return `${fmtPrice(min)}~${fmtPrice(max)}`
+  }
+  if (hasRange) return fmtPrice(min)
+  return fmtPrice(row.purchasePrice)
+}
+
+function isOnShelf(row: ProductListItem) {
+  if (row.onShelf === 1 || row.onShelf === 0) return row.onShelf === 1
+  return row.status === 1
 }
 
 /** 数值显示：去掉多余的小数零，空值返回 0（销量/重量/体积必须有真实值） */
@@ -629,7 +787,7 @@ function cellText(key: string, row: ProductListItem): string {
     case 'topic': return row.topicCategory || '-'
     case 'pinyin': return row.pinyinCode || '-'
     case 'unit': return row.unit || '-'
-    case 'purchasePrice': return fmtPrice(row.purchasePrice)
+    case 'purchasePrice': return fmtPurchasePrice(row)
     case 'defaultPrice': return fmtPrice(row.defaultPrice)
     case 'retailPrice': return fmtPrice(row.retailPrice)
     case 'warehouse': return row.warehouseName || '-'
@@ -638,7 +796,7 @@ function cellText(key: string, row: ProductListItem): string {
     case 'remark': return row.description || '-'
     case 'totalStock': return row.totalStock === undefined || row.totalStock === null ? '-' : String(row.totalStock)
     case 'createdAt': return row.createdAt ? row.createdAt.slice(0, 10) : '-'
-    case 'shelfStatus': return row.status === 1 ? '已启用' : '已禁用'
+    case 'shelfStatus': return isOnShelf(row) ? '上架' : '下架'
     case 'status': return row.status === 1 ? '已启用' : '已禁用'
     case 'weight': return fmtQty(row.weight)
     case 'volume': return fmtQty(row.volume)
@@ -839,7 +997,7 @@ function clearDisabledFilterValues() {
     filters.categoryId = undefined
     sideTreeRef.value?.clearCurrentKey()
   }
-  if (hidden.has('tag')) filters.tagId = undefined
+  if (hidden.has('tag')) { filters.tagId = undefined; tagKeyword.value = '' }
   if (hidden.has('topic')) filters.topicCategory = ''
   if (hidden.has('brand')) filters.brandId = undefined
   if (hidden.has('image')) filters.hasImage = ''
@@ -982,14 +1140,14 @@ const SPEC_EXPORT_COLS: CsvColumn[] = [
   { key: 'code', label: '商品编号' },
   { key: 'barcode', label: '规格条码' },
   { key: 'brandName', label: '商品品牌' },
-  { key: 'onShelf', label: '上架' },
+  { key: 'onShelf', label: '上下架状态' },
 ]
 
 /** 导出单元格取值与页面显示保持一致 */
 function exportProductCell(key: string, row: ProductListItem): string {
   if (key === 'image') return row.image || ''
   if (key === 'name') return row.name || '-'
-  if (key === 'spec') return `${row.specCount ?? 0}种`
+  if (key === 'spec') return row.specCount ? `${row.specCount}种` : '无'
   return cellText(key, row)
 }
 
@@ -998,7 +1156,7 @@ function exportSpecCell(key: string, row: SpecListItem): string {
     case 'productImage': return row.productImage || ''
     case 'barcode': return row.barcode || '-'
     case 'brandName': return row.brandName || '-'
-    case 'onShelf': return row.onShelf === 1 ? '是' : '否'
+    case 'onShelf': return row.onShelf === 1 ? '上架' : '下架'
     default: {
       const v = row[key as keyof SpecListItem]
       return v === undefined || v === null || v === '' ? '-' : String(v)
@@ -1228,8 +1386,7 @@ function goDetail(id: number) { router.push(`/products/${id}`) }
 function goEdit(id: number) { router.push(`/products/${id}?mode=edit`) }
 
 onMounted(async () => {
-  loadColumnConfig()
-  loadFilterConfig()
+  await Promise.all([loadColumnConfig(), loadFilterConfig()])
   const categoryId = Number(route.query.categoryId)
   if (categoryId) {
     filters.categoryId = categoryId
@@ -1260,6 +1417,7 @@ onMounted(async () => {
     if (res.data.code === 0 || res.data.code === 200) {
       const data = res.data.data
       tagOptions.value = Array.isArray(data) ? data : (data?.list ?? [])
+      if (filters.tagId) syncTagKeywordFromId()
     }
   } catch {
     // 拦截器已提示
@@ -1352,10 +1510,63 @@ onBeforeUnmount(() => {
 .list-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .mode-tabs { margin-bottom: 12px; flex-shrink: 0; }
 .table-wrap { flex: 1; min-height: 0; }
-.filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; flex-shrink: 0; }
-.filter-cell { min-width: 140px; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; flex-shrink: 0; align-items: center; }
+.filter-cell { min-width: 160px; }
+.filter-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  background: var(--el-bg-color);
+  overflow: hidden;
+  height: 32px;
+  box-sizing: border-box;
+}
+.filter-label {
+  flex-shrink: 0;
+  padding: 0 8px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  white-space: nowrap;
+  line-height: 30px;
+}
+.filter-field :deep(.el-input),
+.filter-field :deep(.el-select),
+.filter-field .filter-control { flex: 1; min-width: 0; }
+.filter-field :deep(.el-input__wrapper),
+.filter-field :deep(.el-select__wrapper) {
+  box-shadow: none !important;
+  background: transparent;
+  border-radius: 0;
+}
+.filter-field :deep(.el-input-group__append) {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.filter-field :deep(.tag-picker-btn) {
+  border: none;
+  background: transparent;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--el-text-color-regular);
+}
 .filter-control { width: 100%; }
 .filter-actions { margin-left: auto; display: flex; gap: 8px; }
+.op-more { padding: 0 4px; }
+.sales-header { display: inline-flex; align-items: center; gap: 2px; }
+.sales-info-icon { color: var(--el-text-color-secondary); font-size: 13px; cursor: help; }
+.shelf-status { display: inline-flex; align-items: center; gap: 6px; }
+.shelf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.shelf-dot.on { background: #67c23a; }
+.shelf-dot.off { background: #c0c4cc; }
 .filter-dialog-search { width: 280px; margin-bottom: 12px; }
 .thumb { width: 40px; height: 40px; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
 .thumb-placeholder { background: var(--el-fill-color-light); color: var(--el-text-color-secondary); }

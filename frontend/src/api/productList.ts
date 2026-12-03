@@ -17,8 +17,11 @@ export interface ProductListItem {
   topicCategory?: string
   pinyinCode?: string
   purchasePrice?: number
+  purchasePriceMin?: number
+  purchasePriceMax?: number
   retailPrice?: number
   defaultPrice?: number
+  onShelf?: number
   description?: string
   totalStock?: number
   createdAt?: string
