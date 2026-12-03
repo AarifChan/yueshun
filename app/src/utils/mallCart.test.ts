@@ -24,6 +24,7 @@ function product(partial: Partial<IMallProduct> & { id: number }): IMallProduct 
     specification: '',
     unit: '个',
     image: '',
+    purchasePrice: 0,
     retailPrice: 0,
     wholesalePrice: 0,
     minOrderQty: 0,
@@ -42,10 +43,10 @@ function product(partial: Partial<IMallProduct> & { id: number }): IMallProduct 
 }
 
 describe('productPrice', () => {
-  it('优先用默认订货价，没有才用零售价，都没有则是 0', () => {
-    expect(productPrice(product({ id: 1, defaultPrice: 12.5, retailPrice: 20 }))).toBe(12.5)
-    expect(productPrice(product({ id: 1, defaultPrice: 0, retailPrice: 20 }))).toBe(20)
-    expect(productPrice(product({ id: 1, defaultPrice: 0, retailPrice: 0 }))).toBe(0)
+  it('用参考采购价，不用默认订货价或零售价，没有采购价则是 0', () => {
+    expect(productPrice(product({ id: 1, purchasePrice: 31, defaultPrice: 12.5, retailPrice: 20 }))).toBe(31)
+    expect(productPrice(product({ id: 1, purchasePrice: 0, defaultPrice: 12.5, retailPrice: 20 }))).toBe(0)
+    expect(productPrice(product({ id: 1, purchasePrice: 0, defaultPrice: 0, retailPrice: 0 }))).toBe(0)
     expect(productPrice(undefined)).toBe(0)
   })
 })
@@ -89,7 +90,7 @@ describe('mapProductDetail', () => {
   it('读取 GET /products/:id 的 product + totalStock，缺字段不编造价格', () => {
     const mapped = mapProductDetail({
       totalStock: 8,
-      product: { id: 5511, name: '多功能钢丝钳', mallName: '', retailPrice: 0, defaultPrice: 0, unit: '个' },
+      product: { id: 5511, name: '多功能钢丝钳', mallName: '', purchasePrice: 0, retailPrice: 0, defaultPrice: 0, unit: '个' },
     })
     expect(mapped?.id).toBe(5511)
     expect(mapped?.name).toBe('多功能钢丝钳')

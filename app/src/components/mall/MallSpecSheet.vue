@@ -184,6 +184,7 @@ function productForCart(spec: IMallProductSpec): IMallProduct | null {
   const price = detailDisplayPrice(product.value, selectedUnit.value, spec)
   return {
     ...product.value,
+    purchasePrice: price,
     defaultPrice: price,
     retailPrice: price,
   }

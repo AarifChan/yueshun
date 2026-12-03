@@ -860,16 +860,17 @@ func (h *MallHandler) ListMallFavorites(c *gin.Context) {
 		Code          string  `json:"code"`
 		Image         string  `json:"image"`
 		Specification string  `json:"specification"`
+		PurchasePrice float64 `json:"purchasePrice"`
 		RetailPrice   float64 `json:"retailPrice"`
 	}
 	var rows []row
 	q := h.db.Table("mall_favorites").
-		Select("mall_favorites.id, mall_favorites.product_id, products.name, products.code, products.image, products.specification, products.retail_price").
+		Select("mall_favorites.id, mall_favorites.product_id, products.name, products.code, products.image, products.specification, products.purchase_price, products.retail_price").
 		Joins("LEFT JOIN products ON products.id = mall_favorites.product_id").
 		Where("mall_favorites.company_id = ? AND mall_favorites.operator_id = ?", ident.Employee.CompanyID, ident.Employee.ID)
 	if ident.customerID() > 0 {
 		q = h.db.Table("mall_favorites").
-			Select("mall_favorites.id, mall_favorites.product_id, products.name, products.code, products.image, products.specification, products.retail_price").
+			Select("mall_favorites.id, mall_favorites.product_id, products.name, products.code, products.image, products.specification, products.purchase_price, products.retail_price").
 			Joins("LEFT JOIN products ON products.id = mall_favorites.product_id").
 			Where("mall_favorites.company_id = ? AND (mall_favorites.customer_id = ? OR (mall_favorites.customer_id = 0 AND mall_favorites.operator_id = ?))",
 				ident.Employee.CompanyID, ident.customerID(), ident.Employee.ID)

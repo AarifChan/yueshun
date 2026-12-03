@@ -128,5 +128,6 @@ export interface IMallFavorite {
   code: string
   image: string
   specification: string
+  purchasePrice: number
   retailPrice: number
 }

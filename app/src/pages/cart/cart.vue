@@ -167,8 +167,10 @@ async function handleSelectUnit(unit: IMallProductUnit) {
   const stock = unitStock(info?.totalStock || item.product.totalStock || 0, unit)
   const conversion = Number(unit.conversion) || 1
   const basePrice = item.price / (Number((info?.units || []).find(u => u.id === item.unitId)?.conversion) || 1)
-  const nextPrice = (Number(unit.defaultPrice) > 0 && unit.defaultPrice)
-    || (Number(unit.retailPrice) > 0 && unit.retailPrice)
+  const purchase = Number(item.product.purchasePrice) || 0
+  const nextPrice = (conversion === 1 && purchase > 0 ? purchase : 0)
+    || (Number(unit.refPrice) > 0 && unit.refPrice)
+    || (purchase > 0 && conversion > 0 ? purchase * conversion : 0)
     || (basePrice * conversion)
   await setQuantity(item.product, item.quantity, {
     silent: true,

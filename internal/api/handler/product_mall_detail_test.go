@@ -68,6 +68,7 @@ func TestGetProductMallDetailExtras(t *testing.T) {
 		Code:                 "SP2407000645",
 		Specification:        "8寸电缆剥线钳",
 		Unit:                 "支",
+		PurchasePrice:        8.8,
 		RetailPrice:          0,
 		Image:                "/uploads/handday/products/cable.png",
 		Status:               1,
@@ -76,7 +77,7 @@ func TestGetProductMallDetailExtras(t *testing.T) {
 	if err := db.Create(&product).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Create(&model.ProductUnit{ProductID: product.ID, Name: "支", Conversion: 1, IsDefault: true, AllowSale: 1, DefaultSale: 1, RetailPrice: 11.5, Status: 1}).Error; err != nil {
+	if err := db.Create(&model.ProductUnit{ProductID: product.ID, Name: "支", Conversion: 1, IsDefault: true, AllowSale: 1, DefaultSale: 1, RefPrice: 8.8, RetailPrice: 11.5, Status: 1}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Create(&model.ProductSpecItem{
@@ -188,8 +189,8 @@ func TestGetProductMallDetailExtras(t *testing.T) {
 	if spec["specValue"] != "8寸电缆剥线钳" {
 		t.Fatalf("specValue = %v", spec["specValue"])
 	}
-	if spec["stock"].(float64) != 17 || spec["price"].(float64) != 9.9 {
-		t.Fatalf("spec stock/price = %v", spec)
+	if spec["stock"].(float64) != 17 || spec["price"].(float64) != 8.8 {
+		t.Fatalf("spec stock/price = %v (want purchase 8.8, not default/retail)", spec)
 	}
 	warehouses, _ := data["warehouses"].([]interface{})
 	if len(warehouses) != 1 {

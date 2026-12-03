@@ -40,23 +40,26 @@ function saleUnits(units: IMallProductUnit[] | undefined): IMallProductUnit[] {
   })
 }
 
-/** 从单位和商品字段里取一个真实价格，不编造 */
+/** 展示指掌商品列表的参考采购价：基本单位用 products.purchasePrice；辅助单位用 unit.refPrice，没有则按换算系数折算。不用订货价/零售价，也不用规格上可能残留的旧价。 */
 export function detailDisplayPrice(
   product: IMallProduct | null | undefined,
   unit?: IMallProductUnit | null,
-  spec?: IMallProductSpec | null,
+  _spec?: IMallProductSpec | null,
 ): number {
-  const fromSpec = asNumber(spec?.price)
-  if (fromSpec > 0) {
-    return fromSpec
+  const purchase = asNumber(product?.purchasePrice)
+  const conversion = unit ? asNumber(unit.conversion, 1) : 1
+  // 基本单位（换算为 1）与商品列表「参考采购价」对齐，不改用可能不同的单位 refPrice
+  if (purchase > 0 && conversion === 1) {
+    return purchase
   }
   if (unit) {
-    if (asNumber(unit.defaultPrice) > 0) {
-      return asNumber(unit.defaultPrice)
+    const ref = asNumber(unit.refPrice)
+    if (ref > 0) {
+      return ref
     }
-    if (asNumber(unit.retailPrice) > 0) {
-      return asNumber(unit.retailPrice)
-    }
+  }
+  if (purchase > 0 && conversion > 0) {
+    return purchase * conversion
   }
   return productPrice(product)
 }
@@ -137,6 +140,13 @@ export function unitStock(totalStock: number, unit?: IMallProductUnit | null): n
   return Math.round(value * 10000) / 10000
 }
 
+
+/** 规格行剩余库存文案，对齐截图「剩余30支」 */
+export function formatRemainStock(stock: number, unit?: string): string {
+  const qty = formatSoldQty(stock)
+  const name = (unit || '').trim()
+  return name ? `剩余${qty}${name}` : `剩余${qty}`
+}
 export function visibleSpecs(specs: IMallProductSpec[], inStockOnly: boolean): IMallProductSpec[] {
   if (!inStockOnly) {
     return specs
@@ -177,7 +187,8 @@ export function parseMallProductDetail(data: IMallProductDetail | null | undefin
         barcode: asString(spec.barcode),
         onShelf: asNumber(spec.onShelf, 1),
         sort: asNumber(spec.sort),
-        price: asNumber(spec.price) || price,
+        // 展示价一律用参考采购价，忽略接口 specs.price（旧进程可能仍是订货价 0 或零售价）
+        price,
         stock: asNumber(spec.stock ?? product.totalStock),
         unit: asString(spec.unit) || product.unit,
         image: asString(spec.image),

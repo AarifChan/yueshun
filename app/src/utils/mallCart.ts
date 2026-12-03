@@ -41,18 +41,15 @@ export function mergeCartExtras(line: IMallCartItem, extras?: Record<string, IMa
   return { ...line, ...extra }
 }
 
-/** 订货价：优先默认订货价，否则零售价；都没有则是 0，不编造价格 */
-export function productPrice(product?: Pick<IMallProduct, 'defaultPrice' | 'retailPrice'> | null): number {
+/** 商城展示价：用参考采购价（products.purchasePrice）。不用默认订货价或零售价。 */
+export function productPrice(product?: Pick<IMallProduct, 'purchasePrice' | 'defaultPrice' | 'retailPrice'> | null): number {
   if (!product) {
     return 0
   }
-  if (Number(product.defaultPrice) > 0) {
-    return Number(product.defaultPrice)
+  if (Number(product.purchasePrice) > 0) {
+    return Number(product.purchasePrice)
   }
-  if (Number(product.retailPrice) > 0) {
-    return Number(product.retailPrice)
-  }
-  return Number(product.defaultPrice) || Number(product.retailPrice) || 0
+  return 0
 }
 
 /** 步进/起订量，未设置时按 1 */
@@ -153,6 +150,7 @@ export function mapProductDetail(data: any): IMallProduct | null {
     specification: p.specification || '',
     unit: p.unit || '',
     image: p.image || '',
+    purchasePrice: Number(p.purchasePrice) || 0,
     retailPrice: Number(p.retailPrice) || 0,
     wholesalePrice: Number(p.wholesalePrice) || 0,
     minOrderQty: Number(p.minOrderQty) || 0,

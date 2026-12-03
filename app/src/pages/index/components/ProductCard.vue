@@ -21,7 +21,7 @@ const emit = defineEmits<{
 /** 商城展示名，空则回退商品名 */
 const displayName = computed(() => props.product.mallName || props.product.name)
 
-const rawPrice = computed(() => props.product.defaultPrice || props.product.retailPrice || 0)
+const rawPrice = computed(() => Number(props.product.purchasePrice) > 0 ? Number(props.product.purchasePrice) : 0)
 
 /** 首页售价保持两位小数 */
 const price = computed(() => rawPrice.value.toFixed(2))

@@ -11,6 +11,7 @@ import { resolveFileUrl } from '@/utils'
 import {
   detailDisplayPrice,
   formatDetailPrice,
+  formatRemainStock,
   formatSeckillCountdown,
   formatSoldQty,
   isActiveSeckill,
@@ -42,6 +43,8 @@ const loading = ref(false)
 const detail = ref<IParsedMallProductDetail | null>(null)
 const keyword = ref('')
 const statusBarHeight = ref(0)
+/** 为微信右上角胶囊（更多 + 圆形按钮）留出空间，H5 无胶囊时保持小边距 */
+const menuRight = ref(8)
 const imageTab = ref<'main' | 'spec'>('main')
 const imageIndex = ref(0)
 const selectedUnitId = ref(0)
@@ -103,7 +106,6 @@ const warehouseLabel = computed(() => {
   const current = (detail.value?.warehouses || []).find(item => item.id === selectedWarehouseId.value)
   return current?.name || detail.value?.warehouseName || '主仓库'
 })
-const hasWarehouseOptions = computed(() => (detail.value?.warehouses || []).length > 0)
 const mainImages = computed(() => (detail.value?.mainImages || []).map(src => resolveFileUrl(src)).filter(Boolean))
 const specImages = computed(() => (detail.value?.specImages || []).map(src => resolveFileUrl(src)).filter(Boolean))
 const currentImages = computed(() => imageTab.value === 'spec' ? specImages.value : mainImages.value)
@@ -157,6 +159,7 @@ function productForCart(): IMallProduct | null {
   }
   return {
     ...product.value,
+    purchasePrice: displayPrice.value,
     defaultPrice: displayPrice.value,
     retailPrice: displayPrice.value,
   }
@@ -329,9 +332,27 @@ function shareH5() {
   uni.showToast({ title: '请使用右上角分享', icon: 'none' })
 }
 
-onLoad((query) => {
+function syncNavMetrics() {
   const info = uni.getSystemInfoSync()
   statusBarHeight.value = Number(info.statusBarHeight) || 0
+  try {
+    const menu = uni.getMenuButtonBoundingClientRect?.()
+    const left = Number(menu?.left) || 0
+    const width = Number(info.windowWidth) || 0
+    if (left > 0 && width > left) {
+      menuRight.value = Math.max(8, width - left + 6)
+    }
+    else {
+      menuRight.value = 8
+    }
+  }
+  catch {
+    menuRight.value = 8
+  }
+}
+
+onLoad((query) => {
+  syncNavMetrics()
   productId.value = Number(query?.id) || 0
   void loadDetail()
   void loadFavorite()
@@ -356,11 +377,16 @@ onUnload(() => {
 <template>
   <view class="min-h-screen bg-white pb-72px">
     <view class="fixed left-0 right-0 top-0 z-40 bg-white" :style="{ paddingTop: `${statusBarHeight}px` }">
-      <view class="h-44px flex items-center px-8px">
-        <view class="h-32px w-32px flex shrink-0 items-center justify-center" @click="goBack">
-          <view class="i-carbon-chevron-left text-22px text-#303133" />
+      <view class="h-44px flex items-center pl-10px" :style="{ paddingRight: `${menuRight}px` }">
+        <view
+          class="h-30px w-30px flex shrink-0 items-center justify-center rounded-full border border-#dcdfe6 border-solid bg-white"
+          @click="goBack"
+        >
+          <view class="i-carbon-chevron-left text-18px text-#303133" />
         </view>
-        <view class="ml-4px h-32px flex flex-1 items-center rounded-full bg-#f2f3f5 px-12px">
+        <view class="ml-8px h-32px flex flex-1 items-center rounded-full bg-#f2f3f5 px-10px">
+          <view class="i-carbon-list shrink-0 text-16px text-#606266" @click="goSearch" />
+          <view class="mx-8px h-14px w-1px shrink-0 bg-#dcdfe6" />
           <view class="i-carbon-search mr-6px shrink-0 text-14px text-#909399" />
           <input
             v-model="keyword"
@@ -372,7 +398,6 @@ onUnload(() => {
             @confirm="goSearch"
           >
         </view>
-        <view class="w-8px" />
       </view>
     </view>
     <view :style="{ height: `${statusBarHeight + 44}px` }" />
@@ -382,32 +407,32 @@ onUnload(() => {
     </view>
 
     <template v-else-if="detail">
-      <view class="relative bg-#f7f8fa">
+      <view class="bg-white">
         <image
           v-if="currentImage"
           :src="currentImage"
-          class="h-360px w-full bg-#f7f8fa"
+          class="h-320px w-full bg-white"
           mode="aspectFit"
           @click="previewImage"
         />
-        <view v-else class="h-360px w-full flex flex-col items-center justify-center bg-#f7f8fa text-#c0c4cc">
+        <view v-else class="h-320px w-full flex flex-col items-center justify-center bg-white text-#c0c4cc">
           <view class="i-carbon-image text-48px" />
           <text v-if="imageTab === 'spec'" class="mt-8px text-12px">
             暂无规格图
           </text>
         </view>
-        <view class="absolute bottom-12px left-0 right-0 flex justify-center">
-          <view class="flex overflow-hidden rounded-full bg-black/45 p-2px">
+        <view class="flex justify-center pb-18px pt-4px">
+          <view class="flex overflow-hidden rounded-full bg-#4c4c4c p-2px">
             <view
-              class="rounded-full px-14px py-4px text-12px"
-              :class="imageTab === 'main' ? 'bg-white text-#303133' : 'text-white'"
+              class="rounded-full px-16px py-5px text-12px"
+              :class="imageTab === 'main' ? 'bg-#d9d9d9 text-#303133' : 'text-white'"
               @click="switchImageTab('main')"
             >
               主图
             </view>
             <view
-              class="rounded-full px-14px py-4px text-12px"
-              :class="imageTab === 'spec' ? 'bg-white text-#303133' : 'text-white'"
+              class="rounded-full px-16px py-5px text-12px"
+              :class="imageTab === 'spec' ? 'bg-#d9d9d9 text-#303133' : 'text-white'"
               @click="switchImageTab('spec')"
             >
               规格图
@@ -418,15 +443,14 @@ onUnload(() => {
 
       <view
         v-if="seckillOn && countdown"
-        class="flex items-center justify-between px-12px py-8px text-white"
-        style="background: linear-gradient(90deg, #ff6b7a 0%, #ff8a4c 100%)"
+        class="flex h-44px items-stretch text-white"
       >
-        <text class="text-14px font-medium">
+        <view class="seckill-flag relative flex items-center bg-#ff4e6a px-14px text-16px font-medium">
           限时特价
-        </text>
-        <view class="text-12px">
+        </view>
+        <view class="flex flex-1 items-center justify-end bg-#ff9a4a px-12px text-12px">
           <text>距结束还剩 </text>
-          <text class="font-medium">
+          <text class="ml-4px font-medium">
             {{ countdown }}
           </text>
         </view>
@@ -449,7 +473,7 @@ onUnload(() => {
                 <text class="text-18px font-bold">
                   ¥{{ formatDetailPrice(displayPrice) }}
                 </text>
-                <text v-if="unitName" class="ml-2px text-13px text-#909399">
+                <text v-if="unitName" class="text-13px">
                   /{{ unitName }}
                 </text>
               </view>
@@ -468,18 +492,14 @@ onUnload(() => {
             {{ displayName }}
           </view>
           <!-- #ifdef MP-WEIXIN -->
-          <button
-            class="share-btn h-28px shrink-0 border border-#dcdfe6 border-solid rounded-4px bg-white px-10px text-12px text-#606266 leading-26px"
-            open-type="share"
-          >
+          <button class="share-btn share-pill" open-type="share">
+            <view class="i-carbon-send mr-2px text-13px" />
             分享
           </button>
           <!-- #endif -->
           <!-- #ifndef MP-WEIXIN -->
-          <view
-            class="h-28px shrink-0 border border-#dcdfe6 border-solid rounded-4px px-10px text-12px text-#606266 leading-26px"
-            @click="shareH5"
-          >
+          <view class="share-pill" @click="shareH5">
+            <view class="i-carbon-send mr-2px text-13px" />
             分享
           </view>
           <!-- #endif -->
@@ -489,13 +509,13 @@ onUnload(() => {
         </view>
       </view>
 
-      <view class="mt-12px flex items-center justify-between border-#f2f3f5 border-b border-t border-solid px-12px py-12px" @click="handleWarehouse">
-        <text class="text-14px text-#303133">
+      <view class="mt-12px flex items-center justify-between border-#f2f3f5 border-b border-t border-solid px-12px py-14px" @click="handleWarehouse">
+        <text class="text-14px text-#8c8c8c">
           发货仓库
         </text>
         <view class="flex items-center text-14px text-#303133">
           <text>{{ warehouseLabel }}</text>
-          <view v-if="hasWarehouseOptions" class="i-carbon-chevron-right ml-2px text-14px text-#c0c4cc" />
+          <view class="i-carbon-chevron-right ml-2px text-14px text-#c0c4cc" />
         </view>
       </view>
 
@@ -521,7 +541,7 @@ onUnload(() => {
             v-for="unit in unitOptions"
             :key="unit.id"
             class="mb-8px mr-8px rounded-4px px-14px py-6px text-13px"
-            :class="selectedUnitId === unit.id ? 'bg-primary text-white' : 'bg-#f2f3f5 text-#303133'"
+            :class="selectedUnitId === unit.id ? 'bg-#e8f1ff text-#3b82f6' : 'bg-#f5f6f8 text-#303133'"
             @click="selectUnit(unit)"
           >
             {{ unit.name }}
@@ -546,16 +566,14 @@ onUnload(() => {
             <view class="text-14px text-#303133">
               {{ spec.specValue }}
             </view>
-            <view class="mt-4px flex items-baseline">
-              <text class="text-14px text-#f43f3f">
-                ¥{{ formatDetailPrice(spec.price || 0) }}
-              </text>
-              <text v-if="spec.unit" class="text-12px text-#909399">
+            <view class="mt-6px text-14px text-#f43f3f">
+              <text>¥{{ formatDetailPrice(spec.price || 0) }}</text>
+              <text v-if="spec.unit">
                 /{{ spec.unit }}
               </text>
-              <text class="ml-10px text-12px text-#909399">
-                剩余库存{{ formatSoldQty(spec.stock || 0) }}
-              </text>
+            </view>
+            <view class="mt-2px text-12px text-#909399">
+              {{ formatRemainStock(spec.stock || 0, spec.unit) }}
             </view>
           </view>
           <MallQtyStepper
@@ -602,12 +620,30 @@ onUnload(() => {
 <style scoped>
 .share-btn {
   margin: 0;
-  padding-left: 10px;
-  padding-right: 10px;
-  line-height: 26px;
 }
 .share-btn::after {
   border: none;
+}
+.share-pill {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: #eef2ff;
+  color: #5b7cff;
+  font-size: 12px;
+  line-height: 28px;
+}
+.seckill-flag::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -12px;
+  border-top: 22px solid #ff4e6a;
+  border-bottom: 22px solid #ff4e6a;
+  border-right: 12px solid transparent;
 }
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);

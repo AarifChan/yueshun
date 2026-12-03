@@ -50,7 +50,7 @@ onShow(() => {
           {{ item.specification || item.code }}
         </view>
         <view class="mt-6px text-14px text-#EF4444 font-semibold">
-          ¥{{ formatMoney(item.retailPrice) }}
+          ¥{{ formatMoney(item.purchasePrice || item.retailPrice) }}
         </view>
       </view>
       <view class="ml-8px shrink-0 text-12px text-#9CA3AF" @click="remove(item)">

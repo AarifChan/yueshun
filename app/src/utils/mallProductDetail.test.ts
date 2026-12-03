@@ -8,6 +8,7 @@ import {
   parseMallProductDetail,
   unitChipLabel,
   unitSheetLabel,
+  formatRemainStock,
   visibleSpecs,
 } from './mallProductDetail'
 
@@ -50,15 +51,17 @@ describe('isActiveSeckill', () => {
 })
 
 describe('formatDetailPrice / detailDisplayPrice', () => {
-  it('整数价格不加小数，优先用规格价和单位价', () => {
+  it('整数价格不加小数，基本单位用商品采购价，辅助单位用单位参考采购价', () => {
     expect(formatDetailPrice(0)).toBe('0')
     expect(formatDetailPrice(11.5)).toBe('11.50')
-    expect(detailDisplayPrice({
+    const product = {
       id: 1, categoryId: 0, brandId: 0, name: 'a', mallName: '', code: '', barcode: '',
-      specification: '', unit: '支', image: '', retailPrice: 0, wholesalePrice: 0, minOrderQty: 0,
+      specification: '', unit: '支', image: '', purchasePrice: 8.8, retailPrice: 0, wholesalePrice: 0, minOrderQty: 0,
       status: 1, topicCategory: '', mallSortWeight: 0, categoryName: '', brandName: '',
       totalStock: 0, specCount: 0, defaultPrice: 0, salesQty: 0, tags: [],
-    }, { id: 1, productId: 1, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, retailPrice: 11.5 })).toBe(11.5)
+    }
+    expect(detailDisplayPrice(product, { id: 1, productId: 1, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, refPrice: 11.5, retailPrice: 20 })).toBe(8.8)
+    expect(detailDisplayPrice(product, { id: 2, productId: 1, name: '盒', conversion: 10, isDefault: false, allowSale: 1, defaultSale: 0, refPrice: 80, retailPrice: 100 })).toBe(80)
   })
 })
 
@@ -68,11 +71,11 @@ describe('parseMallProductDetail', () => {
       product: {
         id: 2230, categoryId: 1, brandId: 0, name: '电缆剥线钳', mallName: '电缆剥线钳',
         code: 'SP2407000645', barcode: '', specification: '8寸电缆剥线钳', unit: '支',
-        image: '/uploads/a.png', retailPrice: 0, wholesalePrice: 0, minOrderQty: 0, status: 1,
+        image: '/uploads/a.png', purchasePrice: 8.8, retailPrice: 0, wholesalePrice: 0, minOrderQty: 0, status: 1,
         topicCategory: '', mallSortWeight: 0, categoryName: '', brandName: '', totalStock: 0,
         specCount: 1, defaultPrice: 0, salesQty: 0, tags: [],
       },
-      units: [{ id: 1, productId: 2230, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, retailPrice: 11.5, status: 1 }],
+      units: [{ id: 1, productId: 2230, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, refPrice: 8.8, retailPrice: 11.5, status: 1 }],
       totalStock: 17,
       specItems: [{ id: 5103, productId: 2230, specValue: '8寸电缆剥线钳', code: 'SP2407000645', onShelf: 1, stock: 17, price: 11.5, unit: '支' }],
       salesQty: 0,
@@ -85,6 +88,7 @@ describe('parseMallProductDetail', () => {
     expect(parsed?.product.name).toBe('电缆剥线钳')
     expect(parsed?.specs).toHaveLength(1)
     expect(parsed?.specs[0].specValue).toBe('8寸电缆剥线钳')
+    expect(parsed?.specs[0].price).toBe(8.8)
     expect(parsed?.warehouseName).toBe('主仓')
     expect(parsed?.seckill).toBeNull()
     expect(parsed?.specImages).toEqual([])
@@ -95,11 +99,11 @@ describe('parseMallProductDetail', () => {
       product: {
         id: 2230, categoryId: 1, brandId: 0, name: '电缆剥线钳', mallName: '电缆剥线钳',
         code: 'SP2407000645', barcode: '', specification: '8寸电缆剥线钳', unit: '支',
-        image: '/uploads/a.png', retailPrice: 0, wholesalePrice: 0, minOrderQty: 0, status: 1,
+        image: '/uploads/a.png', purchasePrice: 11.5, retailPrice: 0, wholesalePrice: 0, minOrderQty: 0, status: 1,
         topicCategory: '', mallSortWeight: 0, categoryName: '', brandName: '', totalStock: 17,
         specCount: 1, defaultPrice: 0, salesQty: 0, tags: [],
       },
-      units: [{ id: 1, productId: 2230, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, retailPrice: 11.5, status: 1 }],
+      units: [{ id: 1, productId: 2230, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, refPrice: 11.5, retailPrice: 20, status: 1 }],
       totalStock: 17,
       specItems: [{ id: 5103, productId: 2230, specValue: '8寸电缆剥线钳', code: 'SP2407000645', onShelf: 1 }],
     })
@@ -128,5 +132,28 @@ describe('unit labels', () => {
     expect(unitSheetLabel({ name: '卷', conversion: 1 }, '卷')).toBe('卷')
     expect(unitSheetLabel({ name: '箱', conversion: 100 }, '卷')).toBe('箱(1箱=100卷)')
     expect(unitChipLabel(null)).toBe('')
+  })
+})
+
+describe('formatRemainStock', () => {
+  it('对齐截图「剩余30支」格式', () => {
+    expect(formatRemainStock(30, '支')).toBe('剩余30支')
+    expect(formatRemainStock(17, '支')).toBe('剩余17支')
+    expect(formatRemainStock(0, '')).toBe('剩余0')
+  })
+})
+
+describe('detailDisplayPrice 对电缆剥线钳', () => {
+  it('订货价为 0 时仍显示参考采购价 8.25，不用零售价 11.5', () => {
+    const product = {
+      id: 2230, categoryId: 0, brandId: 0, name: '电缆剥线钳', mallName: '电缆剥线钳',
+      code: 'SP2407000645', barcode: '', specification: '8寸电缆剥线钳', unit: '支',
+      image: '', purchasePrice: 8.25, retailPrice: 11.5, wholesalePrice: 0, minOrderQty: 0,
+      status: 1, topicCategory: '', mallSortWeight: 0, categoryName: '', brandName: '',
+      totalStock: 17, specCount: 1, defaultPrice: 0, salesQty: 0, tags: [],
+    }
+    const unit = { id: 1, productId: 2230, name: '支', conversion: 1, isDefault: true, allowSale: 1, defaultSale: 1, refPrice: 8.25, retailPrice: 11.5 }
+    expect(detailDisplayPrice(product, unit, { id: 1, productId: 2230, specValue: '8寸电缆剥线钳', code: '', onShelf: 1, price: 0 })).toBe(8.25)
+    expect(formatDetailPrice(8.25)).toBe('8.25')
   })
 })

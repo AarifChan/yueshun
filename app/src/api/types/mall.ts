@@ -42,6 +42,8 @@ export interface IMallProduct {
   specification: string
   unit: string
   image: string
+  /** 参考采购价，对应 products.purchase_price / 指掌商品列表「参考采购价」 */
+  purchasePrice: number
   retailPrice: number
   wholesalePrice: number
   minOrderQty: number

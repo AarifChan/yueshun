@@ -191,29 +191,22 @@ func promotionIncludesProduct(productIDs string, productID uint) bool {
 	return false
 }
 
+// pickMallPrice 商城展示用参考采购价，不用默认订货价或零售价。
 func pickMallPrice(defaultPrice float64, product model.Product, units []model.ProductUnit) float64 {
-	if defaultPrice > 0 {
-		return defaultPrice
-	}
-	if product.RetailPrice > 0 {
-		return product.RetailPrice
+	_ = defaultPrice
+	if product.PurchasePrice > 0 {
+		return product.PurchasePrice
 	}
 	for _, u := range units {
 		if u.DefaultSale == 1 || u.IsDefault {
-			if u.DefaultPrice > 0 {
-				return u.DefaultPrice
-			}
-			if u.RetailPrice > 0 {
-				return u.RetailPrice
+			if u.RefPrice > 0 {
+				return u.RefPrice
 			}
 		}
 	}
 	for _, u := range units {
-		if u.DefaultPrice > 0 {
-			return u.DefaultPrice
-		}
-		if u.RetailPrice > 0 {
-			return u.RetailPrice
+		if u.RefPrice > 0 {
+			return u.RefPrice
 		}
 	}
 	return 0
